@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cerip"
+version = "0.1.0"
+description = "Continuous Enterprise Risk Intelligence Platform — backend"
+requires-python = ">=3.12"
+dependencies = [
+    "pydantic>=2.7,<3",
+    "sqlalchemy>=2.0,<3",
+    "alembic>=1.13,<2",
+    "psycopg2-binary>=2.9",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.2",
+    "pytest-cov>=5.0",
+    "pytest-mock>=3.14",
+]
+api = [
+    "fastapi>=0.111",
+    "uvicorn[standard]>=0.30",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["cerip*"]
+
+[tool.coverage.run]
+source = ["cerip"]
+omit = ["cerip/tests/*"]
+
+[tool.coverage.report]
+show_missing = true
+fail_under = 90

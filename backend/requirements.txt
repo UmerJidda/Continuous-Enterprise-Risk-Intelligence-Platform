@@ -1,0 +1,9 @@
+# Core runtime
+pydantic>=2.7,<3
+sqlalchemy>=2.0,<3
+alembic>=1.13,<2
+psycopg2-binary>=2.9
+
+# API (Phase 1B)
+fastapi>=0.111
+uvicorn[standard]>=0.30
