@@ -127,3 +127,57 @@ class InventoryService:
                 new_value={"state": AssetState.DELETED},
             )
         return asset
+
+    # ------------------------------------------------------------------
+    # Read-only query helpers (delegate to repo; no business logic)
+    # ------------------------------------------------------------------
+
+    def get_asset(self, asset_id: str) -> Asset | None:
+        return self._assets.get_by_id(asset_id)
+
+    def list_assets(
+        self,
+        provider: str | None = None,
+        asset_type: str | None = None,
+        account_id: str | None = None,
+        limit: int = 100,
+        offset: int = 0,
+    ) -> list[Asset]:
+        return self._assets.list_active(
+            provider=provider,
+            asset_type=asset_type,
+            account_id=account_id,
+            limit=limit,
+            offset=offset,
+        )
+
+    def search_assets(
+        self, query: str, limit: int = 20, offset: int = 0
+    ) -> list[Asset]:
+        return self._assets.search(query, limit=limit, offset=offset)
+
+    def count_assets(
+        self,
+        provider: str | None = None,
+        asset_type: str | None = None,
+        account_id: str | None = None,
+    ) -> int:
+        return self._assets.count_active(
+            provider=provider,
+            asset_type=asset_type,
+            account_id=account_id,
+        )
+
+    def count_assets_by_type(self) -> dict[str, int]:
+        return self._assets.count_by_type()
+
+    def get_asset_history(
+        self, asset_id: str, limit: int = 50
+    ) -> list:
+        return self._history.list_for_asset(asset_id, limit=limit)
+
+    def get_run(self, run_id: uuid.UUID) -> DiscoveryRun | None:
+        return self._runs.get(run_id)
+
+    def list_runs(self, limit: int = 50) -> list[DiscoveryRun]:
+        return self._runs.list_recent(limit=limit)

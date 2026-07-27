@@ -19,6 +19,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime, timezone
 
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from cerip.inventory.ports import AssetHistoryEntry
@@ -96,6 +97,18 @@ class SqlAlchemyDiscoveryRunRepository:
     def list_recent(self, limit: int = 20) -> list[DiscoveryRun]:
         rows = (
             self._db.query(DiscoveryRunORM)
+            .order_by(DiscoveryRunORM.started_at.desc())
+            .limit(limit)
+            .all()
+        )
+        return [self._to_domain(r) for r in rows]
+
+    def list_for_account(
+        self, account_id: str, limit: int = 50
+    ) -> list[DiscoveryRun]:
+        rows = (
+            self._db.query(DiscoveryRunORM)
+            .filter(DiscoveryRunORM.account_id == account_id)
             .order_by(DiscoveryRunORM.started_at.desc())
             .limit(limit)
             .all()
@@ -210,6 +223,62 @@ class SqlAlchemyAssetRepository:
             q = q.filter(AssetORM.account_id == account_id)
         rows = q.order_by(AssetORM.last_seen.desc()).limit(limit).offset(offset).all()
         return [self._to_domain(r) for r in rows]
+
+    def search(
+        self,
+        query: str,
+        limit: int = 20,
+        offset: int = 0,
+    ) -> list[Asset]:
+        if not query or not query.strip():
+            return []
+        term = f"%{query.strip().lower()}%"
+        rows = (
+            self._db.query(AssetORM)
+            .filter(AssetORM.state == AssetState.ACTIVE)
+            .filter(
+                or_(
+                    func.lower(AssetORM.name).like(term),
+                    func.lower(AssetORM.native_id).like(term),
+                    func.lower(AssetORM.asset_id).like(term),
+                    func.lower(AssetORM.account_id).like(term),
+                    func.lower(AssetORM.provider).like(term),
+                    func.lower(AssetORM.asset_type).like(term),
+                    func.lower(AssetORM.region).like(term),
+                )
+            )
+            .order_by(AssetORM.last_seen.desc())
+            .limit(limit)
+            .offset(offset)
+            .all()
+        )
+        return [self._to_domain(r) for r in rows]
+
+    def count_active(
+        self,
+        provider: str | None = None,
+        asset_type: str | None = None,
+        account_id: str | None = None,
+    ) -> int:
+        q = self._db.query(func.count(AssetORM.asset_id)).filter(
+            AssetORM.state == AssetState.ACTIVE
+        )
+        if provider:
+            q = q.filter(AssetORM.provider == provider)
+        if asset_type:
+            q = q.filter(AssetORM.asset_type == asset_type)
+        if account_id:
+            q = q.filter(AssetORM.account_id == account_id)
+        return q.scalar() or 0
+
+    def count_by_type(self) -> dict[str, int]:
+        rows = (
+            self._db.query(AssetORM.asset_type, func.count(AssetORM.asset_id))
+            .filter(AssetORM.state == AssetState.ACTIVE)
+            .group_by(AssetORM.asset_type)
+            .all()
+        )
+        return {asset_type: count for asset_type, count in rows}
 
     # ------------------------------------------------------------------
     # ORM ↔ domain translation

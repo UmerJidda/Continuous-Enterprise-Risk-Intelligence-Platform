@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="page-header" style="display:flex; align-items:flex-end; gap:16px; flex-wrap:wrap; margin-bottom:20px;">
+  <div style="flex:1;">
+    <h1 class="page-title">Assets</h1>
+    <p class="page-subtitle">
+      {% if total is not none %}
+        {{ total }} active asset{% if total != 1 %}s{% endif %}
+        {% if provider_filter %} · provider: <strong>{{ provider_filter }}</strong>{% endif %}
+        {% if asset_type_filter %} · type: <strong>{{ asset_type_filter | replace('_',' ') }}</strong>{% endif %}
+      {% else %}
+        Search results
+      {% endif %}
+    </p>
+  </div>
+  <a href="/setup" class="btn btn-ghost" style="flex-shrink:0;">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+    Run Discovery
+  </a>
+</div>
+
+<!-- Filter / search bar -->
+<div style="display:flex; gap:10px; margin-bottom:16px; flex-wrap:wrap; align-items:center;">
+  <input
+    id="search-input"
+    type="text"
+    class="form-input"
+    style="width:260px;"
+    placeholder="Search by name, ID, project…"
+    value="{{ q }}"
+    hx-get="/partials/assets"
+    hx-trigger="keyup changed delay:300ms"
+    hx-target="#assets-table-container"
+    hx-include="#filter-provider,#filter-type"
+    name="q"
+  />
+
+  <select id="filter-provider" name="provider" class="form-select" style="width:auto;"
+    hx-get="/partials/assets"
+    hx-trigger="change"
+    hx-target="#assets-table-container"
+    hx-include="#search-input,#filter-type">
+    <option value="">All Providers</option>
+    <option value="gcp"    {% if provider_filter == 'gcp'    %}selected{% endif %}>GCP</option>
+    <option value="aws"    {% if provider_filter == 'aws'    %}selected{% endif %}>AWS</option>
+    <option value="github" {% if provider_filter == 'github' %}selected{% endif %}>GitHub</option>
+  </select>
+
+  <select id="filter-type" name="asset_type" class="form-select" style="width:auto;"
+    hx-get="/partials/assets"
+    hx-trigger="change"
+    hx-target="#assets-table-container"
+    hx-include="#search-input,#filter-provider">
+    <option value="">All Types</option>
+    <option value="gce_instance"          {% if asset_type_filter == 'gce_instance'          %}selected{% endif %}>GCE Instance</option>
+    <option value="ec2_instance"          {% if asset_type_filter == 'ec2_instance'          %}selected{% endif %}>EC2 Instance</option>
+    <option value="lambda_function"       {% if asset_type_filter == 'lambda_function'       %}selected{% endif %}>Lambda</option>
+    <option value="s3_bucket"             {% if asset_type_filter == 's3_bucket'             %}selected{% endif %}>S3 Bucket</option>
+    <option value="rds_instance"          {% if asset_type_filter == 'rds_instance'          %}selected{% endif %}>RDS Instance</option>
+    <option value="cloud_storage_bucket"  {% if asset_type_filter == 'cloud_storage_bucket'  %}selected{% endif %}>GCS Bucket</option>
+    <option value="iam_role"              {% if asset_type_filter == 'iam_role'              %}selected{% endif %}>IAM Role</option>
+    <option value="iam_user"              {% if asset_type_filter == 'iam_user'              %}selected{% endif %}>IAM User</option>
+    <option value="gcp_service_account"   {% if asset_type_filter == 'gcp_service_account'   %}selected{% endif %}>GCP Service Account</option>
+    <option value="github_repo"           {% if asset_type_filter == 'github_repo'           %}selected{% endif %}>GitHub Repo</option>
+    <option value="pipeline"              {% if asset_type_filter == 'pipeline'              %}selected{% endif %}>Pipeline</option>
+  </select>
+
+  {% if q or provider_filter or asset_type_filter %}
+  <a href="/assets" class="btn btn-ghost" style="font-size:12px; padding:6px 12px;">Clear filters</a>
+  {% endif %}
+
+  <div class="htmx-indicator" style="margin-left:4px;">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="2" style="animation:spin 1s linear infinite;"><path d="M21 12a9 9 0 1 1-6.22-8.56"/></svg>
+  </div>
+</div>
+
+<div id="assets-table-container">
+  {% include "partials/assets_table.html" %}
+</div>
+
+<style>@keyframes spin { to { transform:rotate(360deg); } }</style>
+
+{% endblock %}

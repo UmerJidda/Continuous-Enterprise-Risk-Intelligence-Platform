@@ -62,6 +62,10 @@ class DiscoveryRunRepositoryPort(Protocol):
 
     def get(self, run_id: uuid.UUID) -> DiscoveryRun | None: ...
 
+    def list_for_account(
+        self, account_id: str, limit: int = 50
+    ) -> list[DiscoveryRun]: ...
+
     def complete(
         self,
         run_id: uuid.UUID,
@@ -103,6 +107,22 @@ class AssetRepositoryPort(Protocol):
         limit: int = 100,
         offset: int = 0,
     ) -> list[Asset]: ...
+
+    def search(
+        self,
+        query: str,
+        limit: int = 20,
+        offset: int = 0,
+    ) -> list[Asset]: ...
+
+    def count_active(
+        self,
+        provider: str | None = None,
+        asset_type: str | None = None,
+        account_id: str | None = None,
+    ) -> int: ...
+
+    def count_by_type(self) -> dict[str, int]: ...
 
 
 @runtime_checkable

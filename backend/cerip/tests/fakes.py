@@ -79,6 +79,16 @@ class FakeDiscoveryRunRepository:
         )
         return runs[:limit]
 
+    def list_for_account(
+        self, account_id: str, limit: int = 50
+    ) -> list[DiscoveryRun]:
+        runs = sorted(
+            [r for r in self._store.values() if r.account_id == account_id],
+            key=lambda r: r.started_at,
+            reverse=True,
+        )
+        return runs[:limit]
+
 
 class FakeAssetRepository:
     def __init__(self) -> None:
@@ -154,6 +164,52 @@ class FakeAssetRepository:
         if account_id:
             results = [a for a in results if a.account_id == account_id]
         return results[offset : offset + limit]
+
+    def search(
+        self,
+        query: str,
+        limit: int = 20,
+        offset: int = 0,
+    ) -> list[Asset]:
+        if not query or not query.strip():
+            return []
+        term = query.strip().lower()
+        results = [
+            a for a in self._by_id.values()
+            if a.state == AssetState.ACTIVE and (
+                term in (a.name or "").lower()
+                or term in a.native_id.lower()
+                or term in a.asset_id.lower()
+                or term in (a.account_id or "").lower()
+                or term in a.provider.value.lower()
+                or term in a.asset_type.value.lower()
+                or term in (a.region or "").lower()
+            )
+        ]
+        return results[offset : offset + limit]
+
+    def count_active(
+        self,
+        provider: str | None = None,
+        asset_type: str | None = None,
+        account_id: str | None = None,
+    ) -> int:
+        results = [a for a in self._by_id.values() if a.state == AssetState.ACTIVE]
+        if provider:
+            results = [a for a in results if a.provider == provider]
+        if asset_type:
+            results = [a for a in results if a.asset_type == asset_type]
+        if account_id:
+            results = [a for a in results if a.account_id == account_id]
+        return len(results)
+
+    def count_by_type(self) -> dict[str, int]:
+        counts: dict[str, int] = {}
+        for a in self._by_id.values():
+            if a.state == AssetState.ACTIVE:
+                key = a.asset_type.value
+                counts[key] = counts.get(key, 0) + 1
+        return counts
 
 
 class FakeAssetHistoryRepository:

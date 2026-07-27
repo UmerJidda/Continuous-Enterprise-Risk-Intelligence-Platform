@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div style="max-width: 780px; margin: 0 auto; padding-top: 32px;">
+
+  <div class="page-header">
+    <h1 class="page-title">Connect a Cloud Provider</h1>
+    <p class="page-subtitle">
+      CERIP is a multi-cloud platform. Select the provider you want to discover assets from.
+      Only read-only permissions are ever requested.
+    </p>
+  </div>
+
+  <form method="post" action="/onboarding/select-provider">
+
+    <!-- Hidden radio state managed by Alpine -->
+    <div x-data="{ selected: '' }">
+
+      <div class="provider-grid" style="grid-template-columns: repeat(4, 1fr);">
+
+        <!-- GCP — available -->
+        <label class="provider-card" style="cursor: pointer;"
+               :style="selected === 'gcp' ? 'border-color: var(--accent); background: var(--accent-dim);' : ''"
+               @click="selected = 'gcp'">
+          <input type="radio" name="provider" value="gcp" required style="display:none;" x-bind:checked="selected === 'gcp'" />
+          <div class="provider-card-icon">
+            <svg width="36" height="36" viewBox="0 0 48 48" fill="none">
+              <path d="M29.7 19.1l4.2-4.2a15.9 15.9 0 0 0-9.9-3.4 15.9 15.9 0 0 0-14.3 9l5 3.8A9.5 9.5 0 0 1 24 15.5a9.4 9.4 0 0 1 5.7 3.6z" fill="#EA4335"/>
+              <path d="M15.4 24a9.5 9.5 0 0 1 9.4-9.5l.2.1v-5h-.2A15.9 15.9 0 0 0 9.5 24c0 2.4.5 4.6 1.4 6.6l4.8-3.7A9.4 9.4 0 0 1 15.4 24z" fill="#FBBC05"/>
+              <path d="M24 33.5a9.5 9.5 0 0 1-8.4-5l-4.8 3.7A15.9 15.9 0 0 0 24 40a15.6 15.6 0 0 0 10.7-4.2l-4.5-3.5A9.3 9.3 0 0 1 24 33.5z" fill="#34A853"/>
+              <path d="M38.5 24c0-.9-.1-1.8-.3-2.6H24v5h8.2a7 7 0 0 1-3 4.3l4.5 3.5A15.8 15.8 0 0 0 38.5 24z" fill="#4285F4"/>
+            </svg>
+          </div>
+          <div class="provider-card-name">Google Cloud</div>
+          <div style="margin-top: 8px;">
+            <span class="badge badge-green">Available</span>
+          </div>
+          <div style="font-size: 11px; color: var(--text-muted); margin-top: 6px;">
+            Compute Engine · ADC / Service Account
+          </div>
+        </label>
+
+        <!-- AWS — coming soon -->
+        <div class="provider-card disabled" style="cursor: not-allowed;">
+          <div class="provider-card-icon">
+            <svg width="36" height="36" viewBox="0 0 48 48" fill="none">
+              <path d="M14 30c-3.3-1.2-5.5-4.3-5-7.7.5-3.4 3.4-6 6.8-6.3" stroke="#FF9900" stroke-width="2.5" stroke-linecap="round"/>
+              <path d="M34 18c3.3 1.2 5.5 4.3 5 7.7-.5 3.4-3.4 6-6.8 6.3" stroke="#FF9900" stroke-width="2.5" stroke-linecap="round"/>
+              <rect x="16" y="18" width="16" height="12" rx="2" stroke="#FF9900" stroke-width="2.5"/>
+              <path d="M8 36l4-3M40 36l-4-3" stroke="#FF9900" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="provider-card-name" style="color: var(--text-secondary);">Amazon Web Services</div>
+          <div style="margin-top: 8px;">
+            <span class="badge badge-neutral">Coming Soon</span>
+          </div>
+          <div style="font-size: 11px; color: var(--text-muted); margin-top: 6px;">
+            EC2 · S3 · IAM · RDS · Lambda
+          </div>
+        </div>
+
+        <!-- Azure — coming soon -->
+        <div class="provider-card disabled" style="cursor: not-allowed;">
+          <div class="provider-card-icon">
+            <svg width="36" height="36" viewBox="0 0 48 48" fill="none">
+              <path d="M20 8l-12 24h8l4-8 8 16h8L24 8z" stroke="#0078D4" stroke-width="2.5" stroke-linejoin="round" fill="none"/>
+            </svg>
+          </div>
+          <div class="provider-card-name" style="color: var(--text-secondary);">Microsoft Azure</div>
+          <div style="margin-top: 8px;">
+            <span class="badge badge-neutral">Coming Soon</span>
+          </div>
+          <div style="font-size: 11px; color: var(--text-muted); margin-top: 6px;">
+            VMs · Storage · Entra ID
+          </div>
+        </div>
+
+        <!-- Kubernetes — coming soon -->
+        <div class="provider-card disabled" style="cursor: not-allowed;">
+          <div class="provider-card-icon">
+            <svg width="36" height="36" viewBox="0 0 48 48" fill="none">
+              <circle cx="24" cy="24" r="14" stroke="#326CE5" stroke-width="2.5"/>
+              <path d="M24 10v28M10 24h28M14.1 14.1l19.8 19.8M33.9 14.1L14.1 33.9" stroke="#326CE5" stroke-width="2" stroke-linecap="round" opacity=".5"/>
+            </svg>
+          </div>
+          <div class="provider-card-name" style="color: var(--text-secondary);">Kubernetes</div>
+          <div style="margin-top: 8px;">
+            <span class="badge badge-neutral">Coming Soon</span>
+          </div>
+          <div style="font-size: 11px; color: var(--text-muted); margin-top: 6px;">
+            Workloads · Namespaces · RBAC
+          </div>
+        </div>
+
+      </div>
+
+      <div style="margin-top: 24px; display: flex; align-items: center; gap: 12px;">
+        <button type="submit" class="btn btn-primary"
+                :disabled="!selected"
+                :style="!selected ? 'opacity: 0.4; cursor: not-allowed;' : ''">
+          Continue →
+        </button>
+        <span x-show="!selected" style="font-size: 12px; color: var(--text-muted);">
+          Select a provider to continue
+        </span>
+      </div>
+
+    </div><!-- /x-data -->
+  </form>
+
+  <div class="card" style="margin-top: 28px;">
+    <div class="card-title">Security Model</div>
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; font-size: 13px; color: var(--text-secondary);">
+      <div>
+        <div style="font-weight: 600; color: var(--text-primary); margin-bottom: 4px;">Read-only access</div>
+        No write or delete API calls are ever made. CERIP only reads resource metadata.
+      </div>
+      <div>
+        <div style="font-weight: 600; color: var(--text-primary); margin-bottom: 4px;">Credentials not stored</div>
+        Credentials exist only in process memory during discovery. They are never written to disk or a database.
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

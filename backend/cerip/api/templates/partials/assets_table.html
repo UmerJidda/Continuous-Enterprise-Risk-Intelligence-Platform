@@ -1,0 +1,91 @@
+{# Rendered both on the full assets page and via HTMX polling #}
+
+{% if assets %}
+<div class="table-wrap">
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Provider</th>
+        <th>Type</th>
+        <th>State</th>
+        <th>Project / Account</th>
+        <th>Region / Zone</th>
+        <th>Public IP</th>
+        <th>Last Seen</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for asset in assets %}
+      <tr>
+        <td>
+          <a href="/assets/{{ asset.asset_id }}" style="color:var(--accent); font-weight:500;">
+            {{ (asset.name or asset.native_id) | truncate(44) }}
+          </a>
+          {% if asset.name and asset.name != asset.native_id %}
+          <div class="mono" style="font-size:10.5px; color:var(--text-muted); margin-top:1px;">
+            {{ asset.native_id | truncate(48) }}
+          </div>
+          {% endif %}
+        </td>
+        <td><span class="badge badge-blue" style="font-size:10px;">{{ asset.provider.value | upper }}</span></td>
+        <td class="muted" style="font-size:12px; white-space:nowrap;">{{ asset.asset_type.value | replace('_',' ') }}</td>
+        <td>
+          {% if asset.state.value == 'active'  %}<span class="badge badge-green"   style="font-size:10px;">active</span>
+          {% elif asset.state.value == 'deleted'%}<span class="badge badge-red"     style="font-size:10px;">deleted</span>
+          {% else                               %}<span class="badge badge-neutral" style="font-size:10px;">{{ asset.state.value }}</span>{% endif %}
+        </td>
+        <td class="mono muted" style="font-size:11px;">{{ asset.account_id | truncate(30) if asset.account_id else '—' }}</td>
+        <td class="muted" style="font-size:12px;">{{ asset.region or '—' }}</td>
+        <td>
+          {% if asset.metadata.public_ip == true  %}<span class="badge badge-red"   style="font-size:10px;">yes</span>
+          {% elif asset.metadata.public_ip == false%}<span class="badge badge-green" style="font-size:10px;">no</span>
+          {% else %}<span style="color:var(--text-muted); font-size:12px;">—</span>{% endif %}
+        </td>
+        <td class="muted" style="font-size:11px; white-space:nowrap;">
+          {{ asset.last_seen.strftime('%Y-%m-%d %H:%M') if asset.last_seen else '—' }}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- Pagination -->
+<div style="display:flex; align-items:center; gap:10px; justify-content:flex-end; margin-top:14px;">
+  {% if total is not none %}
+  <span style="font-size:12px; color:var(--text-muted); margin-right:auto;">{{ total }} total</span>
+  {% endif %}
+  {% if has_prev %}
+  <a href="/assets?page={{ page - 1 }}&q={{ q }}&provider={{ provider_filter }}&asset_type={{ asset_type_filter }}"
+     class="btn btn-ghost" style="font-size:12px; padding:5px 12px;">← Prev</a>
+  {% endif %}
+  <span style="font-size:12px; color:var(--text-muted);">Page {{ page }}</span>
+  {% if has_next %}
+  <a href="/assets?page={{ page + 1 }}&q={{ q }}&provider={{ provider_filter }}&asset_type={{ asset_type_filter }}"
+     class="btn btn-ghost" style="font-size:12px; padding:5px 12px;">Next →</a>
+  {% endif %}
+</div>
+
+{% else %}
+<div class="card">
+  <div class="empty-state">
+    <svg class="empty-state-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+      <ellipse cx="12" cy="5" rx="9" ry="3"/>
+      <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
+    </svg>
+    <div class="empty-state-title">No assets found</div>
+    <div class="empty-state-body">
+      {% if q or provider_filter or asset_type_filter %}
+        No assets match the current filters.
+        <a href="/assets">Clear all filters</a>
+      {% else %}
+        Run a discovery to populate inventory.
+      {% endif %}
+    </div>
+    {% if not (q or provider_filter or asset_type_filter) %}
+    <a href="/setup" class="btn btn-primary" style="margin-top:8px;">Connect Provider</a>
+    {% endif %}
+  </div>
+</div>
+{% endif %}

@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}{{ page_title }} — CERIP{% endblock %}</title>
+
+  <!-- Tailwind CDN (dev convenience; swap for compiled output in production) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', 'sans-serif'],
+            mono: ['"SF Mono"', '"Fira Code"', 'Consolas', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- HTMX (SRI omitted for CDN delivery; unpkg does not guarantee a stable
+       byte-for-byte response so a hash check would block loading. Self-host
+       in production and add integrity= to the pinned asset.) -->
+  <script src="https://unpkg.com/htmx.org@1.9.12/dist/htmx.min.js"></script>
+
+  <!-- Alpine.js (loaded only where needed via x-data; kept here for global availability) -->
+  <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
+  <!-- Custom design tokens and component styles -->
+  <link rel="stylesheet" href="/static/css/app.css" />
+
+  {% block head_extra %}{% endblock %}
+</head>
+
+<body class="dark">
+
+<div class="app-shell">
+
+  <!-- ================================================================
+       SIDEBAR
+  ================================================================ -->
+  <nav class="sidebar" id="sidebar">
+
+    <!-- Logo / wordmark -->
+    <div class="sidebar-logo">
+      <div class="sidebar-logo-mark">C</div>
+      <div>
+        <div class="sidebar-logo-name">CERIP</div>
+        <div class="sidebar-logo-version">v0.1 · Explorer</div>
+      </div>
+    </div>
+
+    <!-- Core navigation -->
+    <div class="sidebar-section">
+      <div class="sidebar-section-label">Platform</div>
+
+      <a href="/dashboard"
+         class="sidebar-item {% if request.url.path == '/dashboard' %}active{% endif %}">
+        {% include "components/icon_dashboard.html" %}
+        Dashboard
+      </a>
+
+      <a href="/assets"
+         class="sidebar-item {% if request.url.path.startswith('/assets') %}active{% endif %}">
+        {% include "components/icon_assets.html" %}
+        Assets
+      </a>
+
+      <a href="/discovery-runs"
+         class="sidebar-item {% if request.url.path == '/discovery-runs' %}active{% endif %}">
+        {% include "components/icon_runs.html" %}
+        Discovery Runs
+      </a>
+
+      <a href="/discovery"
+         class="sidebar-item {% if request.url.path == '/discovery' %}active{% endif %}">
+        {% include "components/icon_search.html" %}
+        Search
+      </a>
+    </div>
+
+    <!-- Security features — future phases -->
+    <div class="sidebar-section">
+      <div class="sidebar-section-label">Security</div>
+
+      <span class="sidebar-item disabled">
+        {% include "components/icon_graph.html" %}
+        Graph
+        <span class="coming-soon-label">Phase 2</span>
+      </span>
+
+      <span class="sidebar-item disabled">
+        {% include "components/icon_threats.html" %}
+        Threats
+        <span class="coming-soon-label">Phase 3</span>
+      </span>
+
+      <span class="sidebar-item disabled">
+        {% include "components/icon_attackpaths.html" %}
+        Attack Paths
+        <span class="coming-soon-label">Phase 4</span>
+      </span>
+
+      <span class="sidebar-item disabled">
+        {% include "components/icon_pipelines.html" %}
+        Pipelines
+        <span class="coming-soon-label">Phase 4</span>
+      </span>
+
+      <span class="sidebar-item disabled">
+        {% include "components/icon_risk.html" %}
+        Risk
+        <span class="coming-soon-label">Phase 5</span>
+      </span>
+
+      <span class="sidebar-item disabled">
+        {% include "components/icon_ai.html" %}
+        AI Advisor
+        <span class="coming-soon-label">Phase 7</span>
+      </span>
+    </div>
+
+    <!-- Bottom settings -->
+    <div class="sidebar-section" style="margin-top: auto; padding-top: 8px;">
+      <a href="/settings"
+         class="sidebar-item {% if request.url.path == '/settings' %}active{% endif %}">
+        {% include "components/icon_settings.html" %}
+        Settings
+      </a>
+    </div>
+
+  </nav><!-- /sidebar -->
+
+  <!-- ================================================================
+       MAIN CONTENT AREA
+  ================================================================ -->
+  <div class="main-area">
+
+    <!-- Top bar -->
+    <header class="topbar">
+      <!-- Mobile menu toggle -->
+      <button class="btn btn-ghost md:hidden"
+              onclick="document.getElementById('sidebar').classList.toggle('open')"
+              style="padding: 6px 8px; display: none;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="3" y1="6" x2="21" y2="6"/>
+          <line x1="3" y1="12" x2="21" y2="12"/>
+          <line x1="3" y1="18" x2="21" y2="18"/>
+        </svg>
+      </button>
+
+      <!-- Breadcrumb -->
+      <div class="topbar-breadcrumb">
+        <span>CERIP</span>
+        <span class="topbar-breadcrumb-sep">/</span>
+        <span class="topbar-breadcrumb-current">{{ page_title }}</span>
+      </div>
+
+      <div class="topbar-spacer"></div>
+
+      <!-- DB / connection status indicator -->
+      <div class="topbar-status">
+        {% if connection_label %}
+        <span class="status-dot online"></span>
+        <span>{{ connection_label }}</span>
+        {% else %}
+        <span class="status-dot online"></span>
+        <span>Connected</span>
+        {% endif %}
+      </div>
+    </header><!-- /topbar -->
+
+    <!-- Page content -->
+    <main class="content" id="main-content">
+      {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <span>CERIP Explorer</span>
+      <span style="color: var(--border)">|</span>
+      <span>Phase 1B · PostgreSQL inventory · GCP Compute Engine discovery</span>
+      <div class="topbar-spacer"></div>
+      <span>Phase 2: Graph · Phase 3: Threats · Phase 4: Attack Paths</span>
+    </footer>
+
+  </div><!-- /main-area -->
+
+</div><!-- /app-shell -->
+
+{% block scripts %}{% endblock %}
+</body>
+</html>

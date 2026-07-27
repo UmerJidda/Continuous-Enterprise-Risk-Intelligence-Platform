@@ -1,0 +1,150 @@
+{#
+  Polled every 2 s by the progress page via HTMX.
+  When state reaches a terminal value, sets window.__cerip_done to trigger redirect.
+#}
+
+{% set stages = [
+  "Authenticating",
+  "Discovering Compute",
+  "Normalizing Assets",
+  "Persisting Assets",
+  "Recording History",
+  "Completing Discovery",
+] %}
+
+{% set is_done    = status.state.value in ['completed', 'failed'] %}
+{% set is_success = status.state.value == 'completed' %}
+
+{# Signal completion to the parent page script #}
+{% if is_done %}
+<script>window.__cerip_done = true;</script>
+{% endif %}
+
+<!-- Overall status bar -->
+<div class="card" style="margin-bottom: 20px;">
+
+  <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
+    <div style="font-size: 14px; font-weight: 600; color: var(--text-primary);">
+      {% if is_success %}
+        <span style="color: var(--success);">✓ Discovery Complete</span>
+      {% elif status.state.value == 'failed' %}
+        <span style="color: var(--danger);">✗ Discovery Failed</span>
+      {% else %}
+        <span style="display: flex; align-items: center; gap: 8px;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" style="animation: spin 1.2s linear infinite;">
+            <path d="M21 12a9 9 0 1 1-6.22-8.56"/>
+          </svg>
+          {{ status.current_stage }}…
+        </span>
+      {% endif %}
+    </div>
+    <span style="font-size: 12px; color: var(--text-muted);">{{ status.elapsed_seconds }}s elapsed</span>
+  </div>
+
+  <!-- Progress bar -->
+  <div style="height: 6px; background: var(--bg-elevated); border-radius: 3px; overflow: hidden; margin-bottom: 20px;">
+    <div style="height: 100%; width: {{ status.progress_pct }}%; border-radius: 3px; transition: width 0.5s ease;
+         background: {% if is_success %}var(--success){% elif status.state.value == 'failed' %}var(--danger){% else %}var(--accent){% endif %};"></div>
+  </div>
+
+  <!-- Stage checklist -->
+  <div style="display: grid; gap: 8px;">
+    {% for stage in stages %}
+    {% set done_idx  = status.stage_index %}
+    {% set stage_idx = loop.index0 %}
+    {% if is_done %}
+      {% set state = 'done' if is_success else ('done' if stage_idx < done_idx else 'skip') %}
+    {% elif stage_idx < done_idx %}
+      {% set state = 'done' %}
+    {% elif stage_idx == done_idx %}
+      {% set state = 'active' %}
+    {% else %}
+      {% set state = 'pending' %}
+    {% endif %}
+
+    <div style="display: flex; align-items: center; gap: 10px;">
+      {% if state == 'done' %}
+        <div style="width: 20px; height: 20px; border-radius: 50%; background: rgba(52,211,153,.15); border: 1.5px solid var(--success); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <span style="font-size: 13px; color: var(--text-secondary);">{{ stage }}</span>
+        {% if status.stage_timestamps.get(stage) is not none %}
+        <span style="font-size: 11px; color: var(--text-muted); margin-left: auto;">{{ status.stage_timestamps[stage] }}s</span>
+        {% endif %}
+      {% elif state == 'active' %}
+        <div style="width: 20px; height: 20px; border-radius: 50%; background: rgba(79,142,247,.15); border: 1.5px solid var(--accent); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="3" style="animation: spin 1.2s linear infinite;"><path d="M21 12a9 9 0 1 1-3-6.7"/></svg>
+        </div>
+        <span style="font-size: 13px; font-weight: 600; color: var(--text-primary);">{{ stage }}</span>
+        <span style="font-size: 11px; color: var(--accent); margin-left: auto;">running…</span>
+      {% else %}
+        <div style="width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--border); flex-shrink: 0;"></div>
+        <span style="font-size: 13px; color: var(--text-muted);">{{ stage }}</span>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+
+</div>
+
+<!-- Stats row -->
+<div class="stat-grid" style="grid-template-columns: repeat(3, 1fr); margin-bottom: 20px;">
+  <div class="stat-card">
+    <div class="stat-label">Discovered</div>
+    <div class="stat-value">{{ status.assets_found }}</div>
+    <div class="stat-sub">Compute instances found</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Created</div>
+    <div class="stat-value">{{ status.assets_created }}</div>
+    <div class="stat-sub">New assets added</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Updated</div>
+    <div class="stat-value">{{ status.assets_updated }}</div>
+    <div class="stat-sub">Existing assets refreshed</div>
+  </div>
+</div>
+
+<!-- Error banner -->
+{% if status.error %}
+<div style="padding: 12px 16px; background: rgba(248,113,113,.08); border: 1px solid rgba(248,113,113,.25); border-radius: var(--radius); margin-bottom: 20px; font-size: 12px; color: var(--danger);">
+  <strong>Error:</strong> {{ status.error }}
+</div>
+{% endif %}
+
+<!-- Discovery log -->
+<div class="card">
+  <div class="card-title" style="margin-bottom: 10px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted);">
+    Discovery Log
+  </div>
+  <div style="font-family: 'SF Mono', 'Fira Code', Consolas, monospace; font-size: 11.5px; line-height: 1.8; color: var(--text-secondary); max-height: 220px; overflow-y: auto;" id="log-scroll">
+    {% if status.log %}
+      {% for line in status.log %}
+      <div>{{ line }}</div>
+      {% endfor %}
+    {% else %}
+      <div style="color: var(--text-muted);">Waiting for first stage…</div>
+    {% endif %}
+  </div>
+</div>
+
+{% if is_done %}
+<div style="margin-top: 20px; display: flex; gap: 10px; align-items: center;">
+  <a href="/dashboard" class="btn btn-primary">Go to Dashboard →</a>
+  <a href="/assets"    class="btn btn-ghost">View Assets</a>
+  <a href="/discovery-runs" class="btn btn-ghost">Run History</a>
+</div>
+{% endif %}
+
+<style>
+@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+
+<script>
+// Keep log scrolled to bottom on each poll update
+(function() {
+  var el = document.getElementById('log-scroll');
+  if (el) el.scrollTop = el.scrollHeight;
+})();
+</script>

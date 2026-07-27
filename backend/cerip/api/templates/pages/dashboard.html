@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+{% macro duration_str(run) %}
+  {%- if run.completed_at and run.started_at -%}
+    {%- set s = (run.completed_at - run.started_at).total_seconds() | int -%}
+    {%- if s < 60 -%}{{ s }}s{%- else -%}{{ s // 60 }}m {{ s % 60 }}s{%- endif -%}
+  {%- else -%}—{%- endif -%}
+{% endmacro %}
+
+{% macro run_badge(status) %}
+  {% if status.value == 'completed' %}<span class="badge badge-green">completed</span>
+  {% elif status.value == 'failed'    %}<span class="badge badge-red">failed</span>
+  {% elif status.value == 'running'   %}<span class="badge badge-yellow">running</span>
+  {% elif status.value == 'partial'   %}<span class="badge badge-yellow">partial</span>
+  {% else                             %}<span class="badge badge-neutral">{{ status.value }}</span>{% endif %}
+{% endmacro %}
+
+<!-- Page header -->
+<div style="display:flex; align-items:flex-end; gap:16px; margin-bottom:28px; flex-wrap:wrap;">
+  <div style="flex:1;">
+    <h1 class="page-title">Dashboard</h1>
+    <p class="page-subtitle">
+      Inventory overview across all discovered cloud resources.
+      {% if last_run %}
+        Last scan <strong style="color:var(--text-primary);">{{ last_run.started_at.strftime('%b %d at %H:%M') }}</strong>
+        · {{ duration_str(last_run) }}
+        · {{ last_run.assets_discovered }} asset{% if last_run.assets_discovered != 1 %}s{% endif %} discovered.
+      {% else %}
+        No discovery runs yet.
+      {% endif %}
+    </p>
+  </div>
+  <a href="/setup" class="btn btn-primary" style="flex-shrink:0;">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+    Run Discovery
+  </a>
+</div>
+
+<!-- Inventory summary tiles -->
+<div style="display:grid; grid-template-columns:repeat(6,1fr); gap:12px; margin-bottom:28px;">
+
+  <div class="stat-card" style="grid-column:span 2;">
+    <div class="stat-label">Total Assets</div>
+    <div class="stat-value">{{ total }}</div>
+    <div class="stat-sub">Active across all providers</div>
+  </div>
+
+  {% for label, val, link_type in [
+    ('Compute',     compute, 'ec2_instance'),
+    ('Storage',     storage, 's3_bucket'),
+    ('IAM',         iam,     'iam_role'),
+    ('Cloud SQL',   db,      'rds_instance'),
+  ] %}
+  <div class="stat-card" style="cursor:pointer;" onclick="window.location='/assets?asset_type={{ link_type }}'">
+    <div class="stat-label">{{ label }}</div>
+    <div class="stat-value" style="font-size:22px;">{{ val }}</div>
+    <div class="stat-sub" style="white-space:nowrap;">{% if val > 0 %}View →{% else %}—{% endif %}</div>
+  </div>
+  {% endfor %}
+
+  <div class="stat-card" style="opacity:{% if other > 0 %}1{% else %}0.55{% endif %}; cursor:pointer;" onclick="window.location='/assets'">
+    <div class="stat-label">Other</div>
+    <div class="stat-value" style="font-size:22px;">{{ other }}</div>
+    <div class="stat-sub">All types</div>
+  </div>
+
+</div>
+
+<!-- Main two-column row -->
+<div style="display:grid; grid-template-columns:1fr 360px; gap:20px; align-items:start; margin-bottom:20px;">
+
+  <!-- Recent assets table -->
+  <div class="card" style="padding:0; overflow:hidden;">
+    <div style="display:flex; align-items:center; justify-content:space-between; padding:16px 20px; border-bottom:1px solid var(--border);">
+      <div style="font-size:13px; font-weight:600; color:var(--text-primary);">Recent Assets</div>
+      <a href="/assets" class="btn btn-ghost" style="font-size:11px; padding:4px 10px;">View all →</a>
+    </div>
+    {% if recent_assets %}
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Provider</th>
+          <th>Type</th>
+          <th>Region</th>
+          <th>Public IP</th>
+          <th>Last Seen</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for asset in recent_assets %}
+        <tr>
+          <td>
+            <a href="/assets/{{ asset.asset_id }}" style="color:var(--accent); font-weight:500;">
+              {{ (asset.name or asset.native_id) | truncate(36) }}
+            </a>
+          </td>
+          <td><span class="badge badge-blue" style="font-size:10px;">{{ asset.provider.value | upper }}</span></td>
+          <td class="muted" style="font-size:12px;">{{ asset.asset_type.value | replace('_',' ') }}</td>
+          <td class="muted" style="font-size:12px;">{{ asset.region or '—' }}</td>
+          <td>
+            {% if asset.metadata.public_ip == true %}<span class="badge badge-red" style="font-size:10px;">yes</span>
+            {% elif asset.metadata.public_ip == false %}<span class="badge badge-green" style="font-size:10px;">no</span>
+            {% else %}<span style="color:var(--text-muted);">—</span>{% endif %}
+          </td>
+          <td class="muted" style="font-size:11px; white-space:nowrap;">
+            {{ asset.last_seen.strftime('%b %d') if asset.last_seen else '—' }}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state" style="padding:40px 0;">
+      <svg class="empty-state-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>
+      </svg>
+      <div class="empty-state-title">No assets discovered yet</div>
+      <div class="empty-state-body">
+        Connect a cloud provider to start populating inventory.
+        Drop in a GCP service account JSON key — discovery takes under a minute.
+      </div>
+      <a href="/setup" class="btn btn-primary" style="margin-top:12px;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        Start Discovery
+      </a>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Recent discovery runs -->
+  <div class="card" style="padding:0; overflow:hidden;">
+    <div style="display:flex; align-items:center; justify-content:space-between; padding:16px 20px; border-bottom:1px solid var(--border);">
+      <div style="font-size:13px; font-weight:600; color:var(--text-primary);">Discovery Runs</div>
+      <a href="/discovery-runs" class="btn btn-ghost" style="font-size:11px; padding:4px 10px;">View all →</a>
+    </div>
+    {% if runs %}
+    <div style="display:grid; gap:0;">
+      {% for run in runs %}
+      <a href="/discovery-runs/{{ run.id }}"
+         style="display:flex; flex-direction:column; gap:5px; padding:13px 20px; border-bottom:1px solid var(--border); text-decoration:none; transition:background .1s;"
+         onmouseover="this.style.background='var(--bg-hover)'" onmouseout="this.style.background=''">
+        <div style="display:flex; align-items:center; gap:8px;">
+          {{ run_badge(run.status) }}
+          <span style="font-size:12px; font-weight:600; color:var(--text-primary);">{{ run.provider.value | upper }}</span>
+          {% if run.account_id %}
+          <span style="font-size:11px; color:var(--text-muted); font-family:monospace; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:110px;">{{ run.account_id }}</span>
+          {% endif %}
+        </div>
+        <div style="display:flex; align-items:center; gap:12px;">
+          <span style="font-size:11px; color:var(--text-muted);">{{ run.assets_discovered }} found</span>
+          <span style="font-size:11px; color:var(--text-muted);">{{ duration_str(run) }}</span>
+          <span style="font-size:11px; color:var(--text-muted); margin-left:auto;">{{ run.started_at.strftime('%b %d %H:%M') if run.started_at else '—' }}</span>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state" style="padding:36px 0;">
+      <svg class="empty-state-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:28px; height:28px; margin-bottom:10px;">
+        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+      </svg>
+      <div class="empty-state-title">No discovery runs yet</div>
+      <div class="empty-state-body">Runs appear here after you connect a provider.</div>
+      <a href="/setup" class="btn btn-ghost" style="margin-top:8px; font-size:12px;">Connect Provider →</a>
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+
+<!-- Asset type breakdown -->
+{% if counts_by_type %}
+<div class="card" style="margin-bottom:20px;">
+  <div class="card-title">Asset Breakdown by Type</div>
+  <div style="display:flex; flex-wrap:wrap; gap:8px;">
+    {% for type_key, count in counts_by_type.items() | sort(attribute='1', reverse=true) %}
+    <a href="/assets?asset_type={{ type_key }}"
+       style="display:inline-flex; align-items:center; gap:6px; padding:5px 12px; background:var(--bg-elevated); border:1px solid var(--border); border-radius:var(--radius); font-size:12px; text-decoration:none; transition:border-color .1s;"
+       onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'">
+      <span style="color:var(--text-secondary);">{{ type_key | replace('_',' ') }}</span>
+      <span style="color:var(--text-primary); font-weight:700;">{{ count }}</span>
+    </a>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<!-- Future phase placeholders -->
+<div style="display:grid; grid-template-columns:repeat(3,1fr); gap:16px;">
+
+  {% for label, phase, icon_tpl, desc in [
+    ('Graph View',      'Phase 2', 'icon_graph.html',       'Asset relationship graph via Neo4j. Query attack paths with 7-line Cypher vs 80-line recursive CTE.'),
+    ('Attack Paths',    'Phase 4', 'icon_attackpaths.html', 'AP-01–AP-10 detection. Identify lateral movement, privilege escalation, and public-to-sensitive paths.'),
+    ('Risk Scoring',    'Phase 5', 'icon_risk.html',        'L × I × R / 25. Confirmed AttackPath instances outrank unconfirmed ThreatScenarios in correlation.'),
+  ] %}
+  <div class="card" style="opacity:0.42; pointer-events:none;">
+    <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px;">
+      {% include "components/" + icon_tpl %}
+      <span style="font-size:13px; font-weight:600; color:var(--text-secondary);">{{ label }}</span>
+      <span class="badge badge-neutral" style="margin-left:auto;">{{ phase }}</span>
+    </div>
+    <div style="font-size:12px; color:var(--text-muted); line-height:1.6;">{{ desc }}</div>
+  </div>
+  {% endfor %}
+
+</div>
+
+{% endblock %}

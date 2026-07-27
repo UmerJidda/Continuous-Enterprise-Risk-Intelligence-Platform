@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="page-header">
+  <h1 class="page-title">Settings</h1>
+  <p class="page-subtitle">Platform configuration, environment details, and architectural reference.</p>
+</div>
+
+<div style="display:grid; grid-template-columns:1fr 1fr; gap:20px; max-width:960px;">
+
+  <!-- Environment -->
+  <div class="card">
+    <div class="card-title">Environment</div>
+    <div style="display:grid; gap:12px;">
+      <div>
+        <div class="form-label">Platform Version</div>
+        <div style="padding:7px 12px; background:var(--bg-elevated); border:1px solid var(--border); border-radius:var(--radius); font-size:12px; font-family:'SF Mono',Consolas,monospace; color:var(--text-secondary);">
+          CERIP 0.1.0 · Phase 1.5B
+        </div>
+      </div>
+      <div>
+        <div class="form-label">Database</div>
+        <div style="padding:7px 12px; background:var(--bg-elevated); border:1px solid var(--border); border-radius:var(--radius); font-size:12px; font-family:'SF Mono',Consolas,monospace; color:var(--text-secondary);">
+          DATABASE_URL environment variable
+        </div>
+      </div>
+      <div>
+        <div class="form-label">Authentication</div>
+        <div style="padding:7px 12px; background:var(--bg-elevated); border:1px solid var(--border); border-radius:var(--radius); font-size:12px; font-family:'SF Mono',Consolas,monospace; color:var(--text-secondary);">
+          Credentials held in process memory only · never persisted
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Component status -->
+  <div class="card">
+    <div class="card-title">Component Status</div>
+    <div style="display:grid; gap:0;">
+      {% for label, status, phase in [
+        ('PostgreSQL Inventory',        'Active',   'Phase 1A'),
+        ('GCP Compute Discovery',       'Active',   'Phase 1B'),
+        ('Web Explorer (HTMX)',         'Active',   'Phase 1.5A'),
+        ('Onboarding Workflow',         'Active',   'Phase 1.5B'),
+        ('Neo4j Graph Layer',           'Planned',  'Phase 2'),
+        ('STRIDE Threat Modeling',      'Planned',  'Phase 3'),
+        ('Attack Path Detection',       'Planned',  'Phase 4'),
+        ('Risk Scoring (L×I×R)',        'Planned',  'Phase 5'),
+        ('AI Advisor (RAG)',            'Planned',  'Phase 7'),
+      ] %}
+      <div style="display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--border);">
+        {% if status == 'Active' %}
+          <span class="status-dot online"></span>
+          <span style="font-size:13px; color:var(--text-primary); flex:1;">{{ label }}</span>
+          <span class="badge badge-green" style="font-size:10px;">Active</span>
+        {% else %}
+          <span class="status-dot"></span>
+          <span style="font-size:13px; color:var(--text-muted); flex:1;">{{ label }}</span>
+          <span class="badge badge-neutral" style="font-size:10px;">{{ phase }}</span>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- ADR reference — full width -->
+  <div class="card" style="grid-column:1 / -1;">
+    <div class="card-title">Architectural Decisions (Locked)</div>
+    <div style="display:grid; gap:0;">
+      {% set adrs = [
+        ("ADR-001", "Graph-first architecture — Neo4j for all traversal, relationships, and findings"),
+        ("ADR-002", "Risk formula: Likelihood × Impact × Reachability, max score 25"),
+        ("ADR-003", "Neo4j selected over Neptune and in-memory alternatives"),
+        ("ADR-004", "STRIDE + ATT&CK for threat modeling"),
+        ("ADR-005", "Pattern-based attack path detection — 10 locked patterns AP-01–AP-10"),
+        ("ADR-006", "Soft-delete only — asset nodes carry deleted_at, never hard-deleted"),
+        ("ADR-007", "Confirmed AttackPath instances outrank unconfirmed ThreatScenarios in risk correlation"),
+        ("ADR-008", "AI Advisor: RAG-only — no agents, no fine-tuning, no autonomous remediation"),
+        ("ADR-009", "PostgreSQL authoritative for raw payloads; Neo4j authoritative for relationships + findings"),
+      ] %}
+      {% for id, desc in adrs %}
+      <div style="display:flex; gap:12px; align-items:flex-start; padding:9px 0; border-bottom:1px solid var(--border);">
+        <span style="min-width:72px; font-weight:700; color:var(--accent); font-family:'SF Mono',Consolas,monospace; font-size:12px; flex-shrink:0;">{{ id }}</span>
+        <span style="font-size:13px; color:var(--text-secondary);">{{ desc }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="content-narrow" style="max-width: 700px; margin: 0 auto; padding-top: 48px;">
+
+  <div style="margin-bottom: 40px;">
+    <div style="display: flex; align-items: center; gap: 14px; margin-bottom: 20px;">
+      <div class="sidebar-logo-mark" style="width: 44px; height: 44px; font-size: 20px; border-radius: 10px;">C</div>
+      <div>
+        <h1 class="page-title" style="font-size: 28px; margin: 0;">CERIP Explorer</h1>
+        <p style="margin: 2px 0 0; color: var(--text-secondary); font-size: 14px;">
+          Continuous Enterprise Risk Intelligence Platform
+        </p>
+      </div>
+    </div>
+    <p style="color: var(--text-secondary); font-size: 14px; line-height: 1.7; max-width: 540px;">
+      Discover your cloud assets, trace attack paths, and answer the question:
+      <em style="color: var(--text-primary);">What is my highest-risk path right now, and what changed since yesterday?</em>
+    </p>
+  </div>
+
+  <!-- Quick actions / onboarding prompt -->
+  <div class="card" style="margin-bottom: 20px; border-color: rgba(79,142,247,.25);">
+    <div style="display:flex; align-items:flex-start; gap:14px;">
+      <div style="width:36px; height:36px; border-radius:8px; background:rgba(79,142,247,.12); display:flex; align-items:center; justify-content:center; flex-shrink:0; margin-top:2px;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+      </div>
+      <div style="flex:1;">
+        <div style="font-size:14px; font-weight:700; color:var(--text-primary); margin-bottom:5px;">Connect your first cloud provider</div>
+        <div style="font-size:13px; color:var(--text-secondary); line-height:1.6; margin-bottom:14px;">
+          Drop in a GCP service account JSON key to start discovering Compute Engine instances.
+          Credentials stay in process memory — nothing is written to disk.
+        </div>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+          <a href="/setup" class="btn btn-primary">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            Start Discovery
+          </a>
+          <a href="/assets" class="btn btn-ghost">View Assets</a>
+          <a href="/discovery-runs" class="btn btn-ghost">Run History</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Phase status -->
+  <div class="card">
+    <div class="card-title">Platform Status</div>
+    <div style="display: grid; gap: 10px;">
+
+      <div style="display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border);">
+        <span class="badge badge-green">Complete</span>
+        <div>
+          <div style="font-size: 13px; font-weight: 600; color: var(--text-primary);">Phase 1B — Asset Inventory + GCP Discovery</div>
+          <div style="font-size: 12px; color: var(--text-secondary);">PostgreSQL · GCP Compute Engine · 218 tests · 94% coverage</div>
+        </div>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border);">
+        <span class="badge badge-blue">Current</span>
+        <div>
+          <div style="font-size: 13px; font-weight: 600; color: var(--text-primary);">Phase 1.5A — CERIP Explorer</div>
+          <div style="font-size: 12px; color: var(--text-secondary);">FastAPI · HTMX · Jinja2 · TailwindCSS · This interface</div>
+        </div>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border);">
+        <span class="badge badge-neutral">Phase 2</span>
+        <div>
+          <div style="font-size: 13px; font-weight: 600; color: var(--text-secondary);">Graph Layer</div>
+          <div style="font-size: 12px; color: var(--text-muted);">Neo4j · Asset relationships · Reachability</div>
+        </div>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border);">
+        <span class="badge badge-neutral">Phase 3</span>
+        <div>
+          <div style="font-size: 13px; font-weight: 600; color: var(--text-secondary);">Threat Modeling</div>
+          <div style="font-size: 12px; color: var(--text-muted);">STRIDE + ATT&amp;CK · ThreatScenarios</div>
+        </div>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border);">
+        <span class="badge badge-neutral">Phase 4</span>
+        <div>
+          <div style="font-size: 13px; font-weight: 600; color: var(--text-secondary);">Attack Paths</div>
+          <div style="font-size: 12px; color: var(--text-muted);">AP-01 — AP-10 · Cypher detection queries</div>
+        </div>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border);">
+        <span class="badge badge-neutral">Phase 5</span>
+        <div>
+          <div style="font-size: 13px; font-weight: 600; color: var(--text-secondary);">Risk Scoring</div>
+          <div style="font-size: 12px; color: var(--text-muted);">Likelihood × Impact × Reachability · max 25</div>
+        </div>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 12px; padding: 10px 0;">
+        <span class="badge badge-neutral">Phase 7</span>
+        <div>
+          <div style="font-size: 13px; font-weight: 600; color: var(--text-secondary);">AI Advisor</div>
+          <div style="font-size: 12px; color: var(--text-muted);">RAG-only · No agents · No autonomous remediation</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+{% endblock %}

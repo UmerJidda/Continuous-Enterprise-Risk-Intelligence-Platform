@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div style="max-width: 720px; margin: 0 auto;">
+
+  <div class="page-header">
+    <h1 class="page-title">
+      {% if status.state.value == 'completed' %}Discovery Complete
+      {% elif status.state.value == 'failed' %}Discovery Failed
+      {% else %}Discovery Running
+      {% endif %}
+    </h1>
+    <p class="page-subtitle">
+      Job <span style="font-family: monospace; color: var(--text-primary);">{{ job_id[:12] }}…</span>
+    </p>
+  </div>
+
+  <!--
+    HTMX polling container.
+    - While running: polls /discovery/{job_id}/poll every 2 s
+    - On completion the partial swaps itself with hx-swap-oob="true" and
+      includes hx-on::after-settle that stops polling and redirects.
+  -->
+  <div id="progress-container"
+       {% if status.state.value == 'running' or status.state.value == 'pending' %}
+       hx-get="/discovery/{{ job_id }}/poll"
+       hx-trigger="every 2s"
+       hx-target="#progress-container"
+       hx-swap="innerHTML"
+       {% endif %}>
+
+    {% include "partials/discovery_progress.html" %}
+
+  </div>
+
+</div>
+
+<script>
+// Client-side redirect once the progress partial signals completion.
+// The partial sets window.__cerip_done = true when state is terminal.
+(function checkDone() {
+  if (window.__cerip_done) {
+    setTimeout(() => { window.location.href = '/dashboard'; }, 1800);
+    return;
+  }
+  setTimeout(checkDone, 500);
+})();
+</script>
+
+{% endblock %}

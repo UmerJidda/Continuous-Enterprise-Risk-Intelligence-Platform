@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+{% macro duration_str(run) %}
+  {%- if run.completed_at and run.started_at -%}
+    {%- set s = (run.completed_at - run.started_at).total_seconds() | int -%}
+    {%- if s < 60 -%}{{ s }}s{%- else -%}{{ s // 60 }}m {{ s % 60 }}s{%- endif -%}
+  {%- else -%}—{%- endif -%}
+{% endmacro %}
+
+<div class="page-header">
+  <h1 class="page-title">Discovery Runs</h1>
+  <p class="page-subtitle">History of all cloud discovery executions. Click a run to inspect details.</p>
+</div>
+
+{% if runs %}
+<div class="table-wrap">
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Started</th>
+        <th>Provider</th>
+        <th>Project / Account</th>
+        <th>Status</th>
+        <th style="text-align:right;">Discovered</th>
+        <th style="text-align:right;">Created</th>
+        <th style="text-align:right;">Updated</th>
+        <th style="text-align:right;">Deleted</th>
+        <th style="text-align:right;">Duration</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for run in runs %}
+      <tr>
+        <td class="muted" style="font-size:12px; white-space:nowrap;">
+          {{ run.started_at.strftime('%Y-%m-%d %H:%M') if run.started_at else '—' }}
+        </td>
+        <td><span class="badge badge-blue" style="font-size:10px;">{{ run.provider.value | upper }}</span></td>
+        <td class="mono muted" style="font-size:11px;">{{ run.account_id | truncate(32) if run.account_id else '—' }}</td>
+        <td>
+          {% if run.status.value == 'completed' %}<span class="badge badge-green">completed</span>
+          {% elif run.status.value == 'failed'   %}<span class="badge badge-red">failed</span>
+          {% elif run.status.value == 'running'  %}<span class="badge badge-yellow">running</span>
+          {% elif run.status.value == 'partial'  %}<span class="badge badge-yellow">partial</span>
+          {% else                                %}<span class="badge badge-neutral">{{ run.status.value }}</span>{% endif %}
+        </td>
+        <td class="muted" style="text-align:right;">{{ run.assets_discovered }}</td>
+        <td style="text-align:right; color:var(--success); font-size:13px; font-weight:600;">{{ run.assets_created }}</td>
+        <td style="text-align:right; color:var(--accent); font-size:13px; font-weight:600;">{{ run.assets_updated }}</td>
+        <td class="muted" style="text-align:right;">{{ run.assets_deleted }}</td>
+        <td class="muted" style="text-align:right; font-size:12px;">{{ duration_str(run) }}</td>
+        <td>
+          <a href="/discovery-runs/{{ run.id }}" class="btn btn-ghost" style="font-size:11px; padding:4px 10px;">
+            Inspect →
+          </a>
+        </td>
+      </tr>
+      {% if run.error_message %}
+      <tr>
+        <td colspan="10" style="padding:5px 16px 10px; background:rgba(248,113,113,.05);">
+          <span style="font-size:11.5px; color:var(--danger);">⚠ {{ run.error_message | truncate(120) }}</span>
+        </td>
+      </tr>
+      {% endif %}
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% else %}
+<div class="card">
+  <div class="empty-state">
+    <svg class="empty-state-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+      <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+    </svg>
+    <div class="empty-state-title">No discovery runs yet</div>
+    <div class="empty-state-body">
+      Runs appear here after discovery completes via the UI or
+      <code>python -m cerip discover gcp --project-id PROJECT_ID</code>.
+    </div>
+    <a href="/setup" class="btn btn-primary">Connect Provider</a>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}

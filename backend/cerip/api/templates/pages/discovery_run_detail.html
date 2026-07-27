@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<!-- Back -->
+<div style="margin-bottom:18px;">
+  <a href="/discovery-runs" style="font-size:13px; color:var(--text-secondary); display:inline-flex; align-items:center; gap:5px; text-decoration:none;">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+    Discovery Runs
+  </a>
+</div>
+
+{% set s = (run.completed_at - run.started_at).total_seconds() | int if run.completed_at and run.started_at else none %}
+
+<!-- Header -->
+<div style="display:flex; align-items:flex-start; gap:16px; margin-bottom:24px; flex-wrap:wrap;">
+  <div style="flex:1;">
+    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+      <h1 class="page-title" style="margin:0;">
+        {{ run.provider.value | upper }} Discovery
+        {% if run.account_id %}<span style="font-weight:400; color:var(--text-secondary); font-size:16px;">· {{ run.account_id }}</span>{% endif %}
+      </h1>
+      {% if run.status.value == 'completed' %}<span class="badge badge-green">completed</span>
+      {% elif run.status.value == 'failed'   %}<span class="badge badge-red">failed</span>
+      {% elif run.status.value == 'running'  %}<span class="badge badge-yellow">running</span>
+      {% elif run.status.value == 'partial'  %}<span class="badge badge-yellow">partial</span>
+      {% else                                %}<span class="badge badge-neutral">{{ run.status.value }}</span>{% endif %}
+    </div>
+    <div class="mono" style="font-size:11px; color:var(--text-muted);">{{ run.id }}</div>
+  </div>
+</div>
+
+<!-- Stat row -->
+<div class="stat-grid" style="grid-template-columns:repeat(5,1fr); margin-bottom:24px;">
+  <div class="stat-card">
+    <div class="stat-label">Discovered</div>
+    <div class="stat-value">{{ run.assets_discovered }}</div>
+    <div class="stat-sub">Instances found</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Created</div>
+    <div class="stat-value" style="color:var(--success);">{{ run.assets_created }}</div>
+    <div class="stat-sub">New assets</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Updated</div>
+    <div class="stat-value" style="color:var(--accent);">{{ run.assets_updated }}</div>
+    <div class="stat-sub">Refreshed</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Deleted</div>
+    <div class="stat-value" style="color:var(--text-secondary);">{{ run.assets_deleted }}</div>
+    <div class="stat-sub">Soft-deleted</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Duration</div>
+    <div class="stat-value" style="font-size:22px;">
+      {% if s is not none %}
+        {% if s < 60 %}{{ s }}s{% else %}{{ s // 60 }}m {{ s % 60 }}s{% endif %}
+      {% else %}—{% endif %}
+    </div>
+    <div class="stat-sub">Wall time</div>
+  </div>
+</div>
+
+<!-- Run details -->
+<div style="display:grid; grid-template-columns:1fr 1fr; gap:20px; align-items:start;">
+
+  <div class="card">
+    <div class="card-title">Run Details</div>
+    <div style="display:grid; gap:10px;">
+      {% macro detail_row(label, value, mono=false) %}
+      <div style="display:grid; grid-template-columns:140px 1fr; gap:8px; align-items:baseline;">
+        <div style="font-size:11px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--text-muted);">{{ label }}</div>
+        <div style="font-size:13px; color:var(--text-primary); word-break:break-all;{% if mono %} font-family:'SF Mono',Consolas,monospace; font-size:11.5px;{% endif %}">
+          {{ value if value else '—' }}
+        </div>
+      </div>
+      {% endmacro %}
+
+      {{ detail_row("Run ID",    run.id | string, mono=true) }}
+      {{ detail_row("Provider",  run.provider.value | upper) }}
+      {{ detail_row("Project",   run.account_id) }}
+      {{ detail_row("Status",    run.status.value) }}
+      {{ detail_row("Started",   run.started_at.strftime('%Y-%m-%d %H:%M:%S UTC') if run.started_at else None) }}
+      {{ detail_row("Completed", run.completed_at.strftime('%Y-%m-%d %H:%M:%S UTC') if run.completed_at else None) }}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Asset Counters</div>
+    <div style="display:grid; gap:0;">
+      {% for label, val, color in [
+        ('Instances Discovered', run.assets_discovered, 'var(--text-primary)'),
+        ('Assets Created',       run.assets_created,    'var(--success)'),
+        ('Assets Updated',       run.assets_updated,    'var(--accent)'),
+        ('Assets Deleted',       run.assets_deleted,    'var(--text-secondary)'),
+      ] %}
+      <div style="display:flex; align-items:center; justify-content:space-between; padding:10px 0; border-bottom:1px solid var(--border);">
+        <span style="font-size:13px; color:var(--text-secondary);">{{ label }}</span>
+        <span style="font-size:18px; font-weight:700; color:{{ color }};">{{ val }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+</div>
+
+{% if run.error_message %}
+<div style="margin-top:20px; padding:14px 16px; background:rgba(248,113,113,.07); border:1px solid rgba(248,113,113,.25); border-radius:var(--radius);">
+  <div style="font-size:12px; font-weight:600; color:var(--danger); margin-bottom:4px;">Error</div>
+  <div style="font-size:12px; color:var(--text-secondary); word-break:break-word;">{{ run.error_message }}</div>
+</div>
+{% endif %}
+
+<!-- Assets discovered in this run — link to filtered assets view -->
+<div class="card" style="margin-top:20px;">
+  <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;">
+    <div class="card-title" style="margin:0;">Assets from this Run</div>
+    {% if run.account_id %}
+    <a href="/assets?provider={{ run.provider.value }}" class="btn btn-ghost" style="font-size:11px; padding:4px 10px;">
+      View all {{ run.provider.value | upper }} assets →
+    </a>
+    {% endif %}
+  </div>
+  <div style="font-size:13px; color:var(--text-secondary);">
+    Per-run asset attribution is not stored in Phase 1 — the inventory tracks current state only.
+    Use the <a href="/assets?provider={{ run.provider.value }}">Assets page</a> to browse all
+    <strong>{{ run.provider.value | upper }}</strong> assets.
+    Run-to-asset linkage will be added in Phase 2 via the Neo4j graph layer.
+  </div>
+</div>
+
+{% endblock %}
