@@ -233,7 +233,6 @@ python -m pytest --cov=cerip        # with coverage (94%)
 
 ## Product Walkthrough
 
-*Screenshots will be added once the UI stabilises. The placeholders below map to actual routes in the application.*
 
 ### Welcome Screen
 
@@ -271,11 +270,6 @@ History of all discovery runs with status badge, provider, timing, and asset cou
 
 Multi-cloud provider selector. GCP is available; AWS, Azure, and Kubernetes show as planned. Selection routes to the credential configuration screen.
 
-### Credential Upload
-
-![Credential Upload](docs/images/connect.png)
-
-File-upload-first credential flow. Drag-and-drop a GCP service account JSON key — the project ID is auto-extracted from the file. Application Default Credentials available as a secondary tab. Credentials never leave process memory.
 
 ### Discovery Progress
 
@@ -283,39 +277,6 @@ File-upload-first credential flow. Drag-and-drop a GCP service account JSON key 
 
 Live 6-stage progress tracker with animated shimmer progress bar, per-stage timestamps, asset counts, and a scrolling discovery log. HTMX-polled every 2 seconds. Auto-redirects to dashboard on completion.
 
-### Settings
-
-![Settings](docs/images/settings.png)
-
-Platform settings page. Currently shows session and configuration options.
-
----
-
-## Screenshots
-
-### Dashboard
-
-![Dashboard](docs/images/dashboard.png)
-
-Inventory summary with stat tiles, recent assets, and discovery run history.
-
-### Assets Table
-
-![Assets](docs/images/assets.png)
-
-Live-filtered asset inventory with provider, type, state, and public IP exposure columns.
-
-### Discovery Progress
-
-![Discovery Progress](docs/images/discovery_progress.png)
-
-6-stage animated progress tracker with per-stage timing and live log output.
-
-### Credential Upload
-
-![Credential Upload](docs/images/connect.png)
-
-Drag-and-drop service account key upload with auto-extracted project ID.
 
 ---
 
