@@ -42,9 +42,9 @@
   </div>
 
   <!-- Progress bar -->
-  <div style="height: 6px; background: var(--bg-elevated); border-radius: 3px; overflow: hidden; margin-bottom: 20px;">
-    <div style="height: 100%; width: {{ status.progress_pct }}%; border-radius: 3px; transition: width 0.5s ease;
-         background: {% if is_success %}var(--success){% elif status.state.value == 'failed' %}var(--danger){% else %}var(--accent){% endif %};"></div>
+  <div class="progress-track">
+    <div class="progress-fill {% if is_success %}progress-fill--success{% elif status.state.value == 'failed' %}progress-fill--failed{% else %}progress-fill--running{% endif %}"
+         style="width: {{ status.progress_pct }}%;"></div>
   </div>
 
   <!-- Stage checklist -->
@@ -62,24 +62,24 @@
       {% set state = 'pending' %}
     {% endif %}
 
-    <div style="display: flex; align-items: center; gap: 10px;">
+    <div class="stage-row">
       {% if state == 'done' %}
-        <div style="width: 20px; height: 20px; border-radius: 50%; background: rgba(52,211,153,.15); border: 1.5px solid var(--success); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+        <div class="stage-dot stage-dot--done">
           <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
         </div>
-        <span style="font-size: 13px; color: var(--text-secondary);">{{ stage }}</span>
+        <span class="stage-label--done">{{ stage }}</span>
         {% if status.stage_timestamps.get(stage) is not none %}
-        <span style="font-size: 11px; color: var(--text-muted); margin-left: auto;">{{ status.stage_timestamps[stage] }}s</span>
+        <span class="stage-time">{{ status.stage_timestamps[stage] }}s</span>
         {% endif %}
       {% elif state == 'active' %}
-        <div style="width: 20px; height: 20px; border-radius: 50%; background: rgba(79,142,247,.15); border: 1.5px solid var(--accent); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+        <div class="stage-dot stage-dot--active">
           <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="3" style="animation: spin 1.2s linear infinite;"><path d="M21 12a9 9 0 1 1-3-6.7"/></svg>
         </div>
-        <span style="font-size: 13px; font-weight: 600; color: var(--text-primary);">{{ stage }}</span>
-        <span style="font-size: 11px; color: var(--accent); margin-left: auto;">running…</span>
+        <span class="stage-label--active">{{ stage }}</span>
+        <span class="stage-time stage-time--active">running…</span>
       {% else %}
-        <div style="width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--border); flex-shrink: 0;"></div>
-        <span style="font-size: 13px; color: var(--text-muted);">{{ stage }}</span>
+        <div class="stage-dot stage-dot--pending"></div>
+        <span class="stage-label--pending">{{ stage }}</span>
       {% endif %}
     </div>
     {% endfor %}

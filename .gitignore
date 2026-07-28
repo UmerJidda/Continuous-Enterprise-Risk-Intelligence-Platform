@@ -68,3 +68,7 @@ temp/
 
 # Claude Code instructions — local only
 CLAUDE.md
+
+# Docker local overrides — developer-specific, never shared
+docker-compose.override.yml
+.env

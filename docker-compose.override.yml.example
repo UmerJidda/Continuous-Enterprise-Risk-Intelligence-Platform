@@ -1,0 +1,41 @@
+# ── docker-compose.override.yml.example ──────────────────────────────────────
+# Developer override file. Copy to docker-compose.override.yml:
+#   cp docker-compose.override.yml.example docker-compose.override.yml
+#
+# docker-compose.override.yml is in .gitignore and never committed.
+# Docker Compose merges this file automatically with docker-compose.yml.
+#
+# Uncomment the sections you need.
+
+version: "3.9"
+
+services:
+
+  backend:
+    # ── Hot reload with mounted source ──────────────────────────────────────
+    # Mounts backend/ from your local disk into the container so code changes
+    # take effect without rebuilding the image. uvicorn --reload watches for
+    # file changes and restarts the ASGI process automatically.
+    volumes:
+      - ./backend:/app
+    command: >
+      sh -c "alembic upgrade head &&
+             uvicorn cerip.api.server:app
+               --host 0.0.0.0
+               --port 8000
+               --reload
+               --reload-dir /app/cerip"
+
+    # ── Custom port ──────────────────────────────────────────────────────────
+    # ports:
+    #   - "9000:8000"
+
+    # ── Debug environment ────────────────────────────────────────────────────
+    # environment:
+    #   LOG_LEVEL: debug
+    #   APP_ENV: development
+
+  # ── Expose PostgreSQL on a non-default host port ──────────────────────────
+  # postgres:
+  #   ports:
+  #     - "5433:5432"

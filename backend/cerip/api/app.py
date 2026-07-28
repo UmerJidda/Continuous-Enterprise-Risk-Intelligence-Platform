@@ -13,6 +13,7 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
+from cerip.api.health import router as health_router
 from cerip.api.web import router as web_router
 from cerip.persistence.database import init_db
 
@@ -34,6 +35,7 @@ def create_app() -> FastAPI:
         name="static",
     )
 
+    app.include_router(health_router)
     app.include_router(web_router)
 
     @app.on_event("startup")

@@ -1,0 +1,118 @@
+# ── CERIP local development stack ────────────────────────────────────────────
+# Usage:
+#   cp .env.example .env
+#   docker compose up
+
+services:
+
+  # ── PostgreSQL ──────────────────────────────────────────────────────────────
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER:     ${POSTGRES_USER:-cerip}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cerip}
+      POSTGRES_DB:       ${POSTGRES_DB:-cerip}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-cerip} -d ${POSTGRES_DB:-cerip}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - cerip
+
+  # ── CERIP Backend ───────────────────────────────────────────────────────────
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL:    postgresql+psycopg2://${POSTGRES_USER:-cerip}:${POSTGRES_PASSWORD:-cerip}@postgres:5432/${POSTGRES_DB:-cerip}
+      POSTGRES_HOST:   postgres
+      POSTGRES_PORT:   5432
+      POSTGRES_USER:   ${POSTGRES_USER:-cerip}
+      APP_ENV:         ${APP_ENV:-development}
+      LOG_LEVEL:       ${LOG_LEVEL:-info}
+      SECRET_KEY:      ${SECRET_KEY:-change-me-in-production}
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - cerip
+
+  # ── Phase 2: Neo4j Graph Engine ──────────────────────────────────────────────
+  # Neo4j stores all asset relationships, attack path instances, threat
+  # scenarios, and risk findings. PostgreSQL remains authoritative for raw
+  # discovery payloads; Neo4j is authoritative for everything traversal-related.
+  # (ADR-001, ADR-003, ADR-009)
+  #
+  # neo4j:
+  #   image: neo4j:5
+  #   restart: unless-stopped
+  #   environment:
+  #     NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:-cerip}
+  #   volumes:
+  #     - neo4j_data:/data
+  #   ports:
+  #     - "7474:7474"   # Browser UI
+  #     - "7687:7687"   # Bolt
+  #   networks:
+  #     - cerip
+
+  # ── Phase 5+: Redis Job Queue ────────────────────────────────────────────────
+  # Backs the in-process session store (currently a plain dict) and the
+  # background discovery job registry. Drop-in replacement — session_store.py
+  # and discovery_job.py are already designed for this.
+  #
+  # redis:
+  #   image: redis:7-alpine
+  #   restart: unless-stopped
+  #   volumes:
+  #     - redis_data:/data
+  #   networks:
+  #     - cerip
+
+  # ── Phase 5+: Background Worker ──────────────────────────────────────────────
+  # Processes scheduled discovery runs, risk re-scoring, and attack path
+  # detection jobs off the request thread. Shares the same image as backend.
+  #
+  # worker:
+  #   build:
+  #     context: .
+  #     dockerfile: Dockerfile
+  #     target: runtime
+  #   restart: unless-stopped
+  #   depends_on:
+  #     postgres:
+  #       condition: service_healthy
+  #     redis:
+  #       condition: service_started
+  #   environment:
+  #     DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-cerip}:${POSTGRES_PASSWORD:-cerip}@postgres:5432/${POSTGRES_DB:-cerip}
+  #   command: ["cerip", "worker"]
+  #   networks:
+  #     - cerip
+
+networks:
+  cerip:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  # neo4j_data:
+  # redis_data:
