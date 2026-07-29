@@ -7,23 +7,61 @@
   <p class="page-subtitle">Search assets by name, ID, project, provider, or type.</p>
 </div>
 
-<!-- Search bar (full-featured version; search drives assets page) -->
-<div style="max-width:640px; margin-bottom:24px;">
-  <div style="display:flex; gap:10px; align-items:center;">
+<!-- Active filter badges -->
+{% set active_provider = request.query_params.get('provider', '') %}
+{% set active_type     = request.query_params.get('asset_type', '') %}
+{% if active_provider or active_type %}
+<div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; align-items:center;">
+  <span style="font-size:12px; color:var(--text-muted);">Active filters:</span>
+  {% if active_provider %}
+  <a href="/discovery" style="display:inline-flex; align-items:center; gap:5px; padding:3px 10px; background:rgba(79,142,247,.12); border:1px solid rgba(79,142,247,.3); border-radius:var(--radius); font-size:12px; color:var(--accent); text-decoration:none;">
+    Provider: {{ active_provider | upper }}
+    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+  </a>
+  {% endif %}
+  {% if active_type %}
+  <a href="/discovery{% if active_provider %}?provider={{ active_provider }}{% endif %}" style="display:inline-flex; align-items:center; gap:5px; padding:3px 10px; background:rgba(79,142,247,.12); border:1px solid rgba(79,142,247,.3); border-radius:var(--radius); font-size:12px; color:var(--accent); text-decoration:none;">
+    Type: {{ active_type | replace('_', ' ') }}
+    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+  </a>
+  {% endif %}
+</div>
+{% endif %}
+
+<!-- Enhanced search bar -->
+<div style="max-width:720px; margin-bottom:20px;" x-data="{ q: '' }">
+  <div style="position:relative; display:flex; align-items:center;">
+    <!-- Search icon -->
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="2"
+         style="position:absolute; left:14px; pointer-events:none; z-index:1;">
+      <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+    </svg>
+    <!-- Input -->
     <input
       type="text"
       id="global-search"
       class="form-input"
-      style="flex:1; font-size:15px; padding:10px 14px;"
-      placeholder="Type a name, asset ID, native ID, or project…"
+      style="flex:1; font-size:14px; padding:10px 40px 10px 40px;"
+      placeholder="Search assets — name, native ID, project, region…"
       hx-get="/partials/assets"
       hx-trigger="keyup changed delay:350ms"
       hx-target="#search-results"
+      hx-indicator="#search-spinner"
       name="q"
       autofocus
+      x-model="q"
     />
-    <div class="htmx-indicator">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="2" style="animation:spin 1s linear infinite;"><path d="M21 12a9 9 0 1 1-6.22-8.56"/></svg>
+    <!-- Clear button -->
+    <button
+      x-show="q.length > 0"
+      @click="q = ''; document.getElementById('global-search').value = ''; htmx.ajax('GET', '/partials/assets', {target: '#search-results'})"
+      style="position:absolute; right:14px; background:none; border:none; cursor:pointer; color:var(--text-muted); display:flex; align-items:center; padding:0;"
+      title="Clear search">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+    <!-- Spinner -->
+    <div id="search-spinner" class="htmx-indicator" style="position:absolute; right:38px;">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="2" style="animation:spin 1s linear infinite;"><path d="M21 12a9 9 0 1 1-6.22-8.56"/></svg>
     </div>
   </div>
   <div style="font-size:11.5px; color:var(--text-muted); margin-top:6px;">
@@ -31,21 +69,70 @@
   </div>
 </div>
 
-<div id="search-results">
-  <div style="font-size:13px; color:var(--text-muted);">Start typing to see results.</div>
+<!-- Filter chips row -->
+<div style="display:flex; flex-direction:column; gap:10px; margin-bottom:24px;">
+
+  <!-- Provider chips (only shown providers that exist in inventory) -->
+  {% if providers_active %}
+  <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+    <span style="font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--text-muted); min-width:64px;">Provider</span>
+    {% set provider_labels = {'gcp': 'GCP', 'aws': 'AWS', 'azure': 'Azure', 'github': 'GitHub'} %}
+    {% for p in providers_active %}
+    <a href="/partials/assets?provider={{ p }}"
+       hx-get="/partials/assets?provider={{ p }}"
+       hx-target="#search-results"
+       style="padding:4px 12px; border-radius:var(--radius); font-size:12px; font-weight:500; text-decoration:none; transition:all var(--t-fast);
+         {% if active_provider == p %}background:var(--accent); color:#fff; border:1px solid var(--accent);
+         {% else %}background:var(--bg-elevated); color:var(--text-secondary); border:1px solid var(--border);{% endif %}">
+      {{ provider_labels.get(p, p | upper) }}
+    </a>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- Quick-type chips -->
+  <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+    <span style="font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--text-muted); min-width:64px;">Type</span>
+    {% set type_chips = [
+      ('Compute',    'gce_instance'),
+      ('Storage',    'cloud_storage_bucket'),
+      ('Databases',  'cloud_sql_instance'),
+      ('Networking', 'gcp_vpc_network'),
+      ('IAM',        'gcp_service_account'),
+      ('Kubernetes', 'gke_cluster'),
+    ] %}
+    {% for label, atype in type_chips %}
+    <a href="/partials/assets?asset_type={{ atype }}"
+       hx-get="/partials/assets?asset_type={{ atype }}"
+       hx-target="#search-results"
+       style="padding:4px 12px; border-radius:var(--radius); font-size:12px; font-weight:500; text-decoration:none; transition:all var(--t-fast);
+         {% if active_type == atype %}background:var(--accent); color:#fff; border:1px solid var(--accent);
+         {% else %}background:var(--bg-elevated); color:var(--text-secondary); border:1px solid var(--border);{% endif %}">
+      {{ label }}
+    </a>
+    {% endfor %}
+  </div>
+
+  <!-- State chips -->
+  <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+    <span style="font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--text-muted); min-width:64px;">State</span>
+    {% for slabel, sval in [('Active', 'active'), ('Terminated', 'deleted')] %}
+    <a href="/partials/assets?state={{ sval }}"
+       hx-get="/partials/assets?state={{ sval }}"
+       hx-target="#search-results"
+       style="padding:4px 12px; border-radius:var(--radius); font-size:12px; font-weight:500; text-decoration:none; transition:all var(--t-fast);
+         background:var(--bg-elevated); color:var(--text-secondary); border:1px solid var(--border);">
+      {{ slabel }}
+    </a>
+    {% endfor %}
+  </div>
+
 </div>
 
-<!-- Future: full-text index -->
-<div class="card" style="margin-top:28px; max-width:640px; opacity:.55;">
-  <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-    <span style="font-size:13px; font-weight:600; color:var(--text-secondary);">Full-Text Index</span>
-    <span class="badge badge-neutral" style="margin-left:auto; font-size:10px;">Phase 1.5C</span>
-  </div>
-  <div style="font-size:12px; color:var(--text-muted);">
-    Current search is a SQL LIKE across seven fields. A PostgreSQL
-    <code>tsvector</code> full-text index will replace it in Phase 1.5C for
-    sub-millisecond queries at million-asset scale.
+<!-- Search results -->
+<div id="search-results">
+  <div style="color:var(--text-muted); font-size:13px; padding:8px 0;">
+    Start typing or select a filter to search assets.
   </div>
 </div>
 

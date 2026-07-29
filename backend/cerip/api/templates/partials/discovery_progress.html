@@ -130,10 +130,12 @@
 </div>
 
 {% if is_done %}
-<div style="margin-top: 20px; display: flex; gap: 10px; align-items: center;">
-  <a href="/dashboard" class="btn btn-primary">Go to Dashboard →</a>
-  <a href="/assets"    class="btn btn-ghost">View Assets</a>
-  <a href="/discovery-runs" class="btn btn-ghost">Run History</a>
+<div style="margin-top: 24px; display: flex; gap: 10px; align-items: center; animation: fadeIn .5s ease-out;">
+  <a href="/discovery/{{ job_id }}/complete" class="btn btn-primary" style="padding: 10px 24px; font-size: 14px; font-weight: 600;">
+    View Results →
+  </a>
+  <a href="/assets"         class="btn btn-ghost" style="font-size: 13px;">All Assets</a>
+  <a href="/discovery-runs" class="btn btn-ghost" style="font-size: 13px;">Run History</a>
 </div>
 {% endif %}
 

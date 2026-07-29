@@ -142,11 +142,30 @@ def _build_metadata(inst: RawComputeInstance) -> AssetMetadata:
     public_ip is True when any networkInterface has an accessConfig with
     an assigned natIP — the signal that the instance is internet-accessible.
     This is a security-relevant field used in AP-01 (public compute exposure).
+
+    Relationship fields (network_id, subnet_id, service_account, etc.) are stored
+    as top-level extra fields on AssetMetadata for Phase 2 graph projection.
     """
     has_public_ip = _has_public_ip(inst.network_interfaces)
     tags_as_dict: dict[str, str] = {t: "" for t in inst.tags}
     # Merge GCP labels into tags so they're queryable uniformly
     tags_as_dict.update(inst.labels)
+
+    # Extract network relationship fields from first interface
+    network_id: str | None = None
+    subnet_id: str | None = None
+    private_ip: str | None = None
+    if inst.network_interfaces:
+        iface = inst.network_interfaces[0]
+        network_id = iface.get("network")
+        subnet_id = iface.get("subnetwork")
+        private_ip = iface.get("networkIP")
+
+    # Extract service account email for IAM relationship projection
+    service_account: str | None = None
+    sas = inst.raw.get("serviceAccounts", [])
+    if sas:
+        service_account = sas[0].get("email")
 
     raw_payload: dict[str, Any] = {
         "machine_type": inst.machine_type,
@@ -164,6 +183,14 @@ def _build_metadata(inst: RawComputeInstance) -> AssetMetadata:
         region=inst.zone,
         tags=tags_as_dict,
         raw=raw_payload,
+        # Relationship fields preserved for Phase 2 graph projection
+        zone=inst.zone,
+        machine_type=inst.machine_type,
+        network_id=network_id,
+        subnet_id=subnet_id,
+        private_ip=private_ip,
+        service_account=service_account,
+        target_tags=inst.tags,
     )
 
 

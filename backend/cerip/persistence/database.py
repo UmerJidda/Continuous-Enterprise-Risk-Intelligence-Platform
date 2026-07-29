@@ -63,9 +63,13 @@ def get_session() -> Session:
 
 
 def get_db() -> Generator[Session, None, None]:
-    """FastAPI dependency that yields a session and closes it on completion."""
+    """FastAPI dependency that yields a session, commits on success, rolls back on error."""
     db = get_session()
     try:
         yield db
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
     finally:
         db.close()

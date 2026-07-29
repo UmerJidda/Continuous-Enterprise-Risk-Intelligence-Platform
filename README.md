@@ -14,14 +14,15 @@ Most enterprise security tools produce a flat list of findings. CERIP produces a
 
 ---
 
-## Current Release (v0.5.1)
+## Current Release (v0.6.0)
 
-**v0.5.1 — Visual Polish Complete.** Full inventory + discovery stack running behind a polished dark-mode enterprise UI. One-command Docker startup. 218 tests, 94% coverage.
+**v0.6.0 — Multi-Resource Discovery + Explorer UI Expansion.** 10 GCP resource types, rich asset detail page, improved search UX with filter chips, discovery completion page, run management, providers page, and relationship metadata preserved for Phase 2 graph projection. 325 tests, 94%+ coverage.
 
 | Capability | Status |
 |---|---|
 | PostgreSQL asset inventory | ✓ Complete |
 | GCP Compute Engine discovery | ✓ Complete |
+| 10 GCP resource types (Compute, Storage, SQL, VPC, Subnets, Firewall, Static IPs, SA, GKE, LB) | ✓ Complete |
 | Asset identity engine (UUID5 deterministic IDs) | ✓ Complete |
 | Asset history tracking | ✓ Complete |
 | Background discovery jobs with live progress | ✓ Complete |
@@ -30,6 +31,12 @@ Most enterprise security tools produce a flat list of findings. CERIP produces a
 | Docker Compose one-command startup | ✓ Complete |
 | Health endpoints (`/health/live`, `/health/ready`) | ✓ Complete |
 | Enterprise dark-mode UI (v0.5.1 visual polish) | ✓ Complete |
+| Expanded asset detail (7 sections, two-column layout) | ✓ Complete |
+| Discovery completion page | ✓ Complete |
+| Run history management (delete individual / delete all) | ✓ Complete |
+| Providers page with connection status | ✓ Complete |
+| Search UX with filter chips (provider, type, state) | ✓ Complete |
+| Relationship metadata for Phase 2 graph projection | ✓ Complete |
 | Neo4j graph layer | Phase 2 |
 | Attack path detection (AP-01–AP-10) | Phase 4 |
 | Risk scoring (L × I × R) | Phase 5 |
@@ -42,14 +49,17 @@ Most enterprise security tools produce a flat list of findings. CERIP produces a
 ### Implemented
 
 - **Enterprise Asset Inventory** — PostgreSQL-backed store of normalised cloud assets with full history tracking. Every asset carries a deterministic UUID5 identity stable across discovery runs.
-- **GCP Compute Engine Discovery** — Discovers all Compute Engine instances across all zones in a GCP project via `instances.aggregatedList` with full pagination. Supports Application Default Credentials and uploaded service account JSON keys.
+- **GCP Multi-Resource Discovery** — 10 GCP resource types: Compute Engine instances (aggregatedList + pagination), Cloud Storage buckets, Cloud SQL instances, VPC Networks, Subnets, Firewall Rules, Static IPs, Service Accounts, GKE Clusters, and HTTP(S) Load Balancers. All normalizers preserve relationship-critical fields (network_id, subnet_id, vpc_id, service_account, target_tags) for Phase 2 graph projection. Supports Application Default Credentials and uploaded service account JSON keys.
 - **Background Discovery Jobs** — Discovery runs on a daemon thread with a 6-stage progress pipeline. The UI polls via HTMX every 2 seconds and auto-redirects on completion.
 - **Session-Based Credential Handling** — Service account keys are held in process memory only for the duration of the discovery job. Nothing is written to disk, a database, or any external service.
 - **FastAPI Backend** — Hexagonal architecture. `InventoryService` never sees SQLAlchemy; route handlers never access private service attributes. Dependency inversion enforced by architecture boundary tests.
 - **HTMX Web UI** — No JavaScript framework. Interactive live search, filter, and pagination on the assets table via HTMX fragments. Live discovery progress via polling partials.
-- **Asset Explorer** — Full-page asset list with live search across name/native_id, provider filter, type filter, and pagination. Asset detail page shows metadata, security signals (public IP exposure, state), and full change history.
-- **Dashboard** — Inventory summary tiles, recent assets table, recent discovery runs panel, asset breakdown by type.
-- **Discovery Run History** — All discovery runs stored with status, timing, asset counts, and per-stage timestamps.
+- **Asset Explorer** — Full-page asset list with live HTMX search, provider filter, type filter, and pagination. Asset detail page shows 7 organized sections (General, Network, Identity, Security Signals, Labels, Discovery Metadata, Change History) in a two-column layout.
+- **Search Page** — Enhanced search bar with icon, clear button, and filter chips by provider (inventory-driven), resource type, and state. Active filters shown as dismissible badges.
+- **Discovery Completion Page** — After each scan, a dedicated completion page with job summary before navigating to inventory.
+- **Providers Page** — All supported cloud providers with connection status, asset count, last scan time, and project ID.
+- **Dashboard** — Inventory summary tiles (total, compute, storage, IAM, SQL, networking, Kubernetes, public assets, regions), recent assets table, recent discovery runs panel, asset breakdown by type.
+- **Discovery Run History** — All discovery runs stored with status, timing, asset counts, and per-stage timestamps. Delete individual runs or all runs; asset inventory is unaffected.
 - **Docker Deployment** — Multi-stage Dockerfile (builder + non-root runtime). `docker compose up` is the only command required. Entrypoint waits for PostgreSQL (60s timeout), runs Alembic migrations automatically, then starts uvicorn.
 - **Health Endpoints** — `/health/live` (liveness, always 200) and `/health/ready` (readiness, real `SELECT 1` + InventoryService construction, 503 on failure). Forward-compatible with Kubernetes probes.
 - **Enterprise Design System** — CSS custom properties token layer. Inter typeface. Gradient buttons, layered card shadows, frosted-glass topbar, animated discovery progress, dot-grid background texture.
@@ -225,8 +235,8 @@ Or use the web UI at **http://localhost:8000/setup** — drag-and-drop the JSON 
 ```bash
 cd backend
 export DATABASE_URL=postgresql+psycopg2://cerip:cerip@localhost:5432/cerip
-python -m pytest                    # 218 tests
-python -m pytest --cov=cerip        # with coverage (94%)
+python -m pytest                    # 325 tests
+python -m pytest --cov=cerip        # with coverage (94%+)
 ```
 
 ---
@@ -256,13 +266,21 @@ Full inventory table with live HTMX search across asset name and native ID, prov
 
 ![Asset Detail](docs/images/asset_detail.png)
 
-Per-asset detail page. Security signals (public IP exposure, operational state), full metadata, and a complete change history log showing every field that changed between discovery runs.
+Per-asset detail page. Seven organized sections in a two-column layout: General (provider, native ID, CERIP UUID, account, region, zone, type, state, creation time), Network (public IP with red/green badge, private IP, network, subnet, network/subnet/VPC IDs), Identity (machine type, service account, IAM principal, cluster name, node pool), Security Signals (public IP, public access, public invoke, encryption, deletion protection), Labels & Tags, Discovery Metadata (first/last seen, raw type), and Change History timeline.
+
+### Cloud Providers
+
+The providers page shows all supported cloud providers with connection status (Connected/Not Connected), asset count, last scan time, and project ID. GCP shows live data; AWS, Azure, and Kubernetes display as coming soon. A contextual card explains how to connect when no providers are active.
 
 ### Discovery Runs
 
 ![Discovery Runs](docs/images/discovery_runs.png)
 
-History of all discovery runs with status badge, provider, timing, and asset count. Click any run for the full detail view including per-stage timestamps.
+History of all discovery runs with status badge (Completed/Failed/Running/Partial), provider, timing, and asset count. Delete individual runs or all runs (asset inventory is unaffected). Click any run for the full detail view including per-stage timestamps.
+
+### Discovery Completion
+
+After discovery finishes, a completion page shows final job statistics before the user navigates to the inventory. The page stays visible until the user explicitly clicks "View Results" — no auto-redirect.
 
 ### Provider Selection
 
@@ -275,7 +293,7 @@ Multi-cloud provider selector. GCP is available; AWS, Azure, and Kubernetes show
 
 ![Discovery Progress](docs/images/discovery_progress.png)
 
-Live 6-stage progress tracker with animated shimmer progress bar, per-stage timestamps, asset counts, and a scrolling discovery log. HTMX-polled every 2 seconds. Auto-redirects to dashboard on completion.
+Live 6-stage progress tracker with animated shimmer progress bar, per-stage timestamps, asset counts, and a scrolling discovery log. HTMX-polled every 2 seconds. Completion state shows a prominent "View Results" button — no forced auto-redirect.
 
 
 ---
@@ -295,12 +313,12 @@ CERIP/
 │       │   ├── jobs/
 │       │   │   └── discovery_job.py    # Background job registry + JobStatus
 │       │   ├── web/
-│       │   │   ├── pages.py            # 10 page routes + HTMX fragments
+│       │   │   ├── pages.py            # 14 page routes + HTMX fragments
 │       │   │   └── onboarding.py       # Provider → credentials → discovery launch
 │       │   ├── templates/
 │       │   │   ├── base.html           # App shell: sidebar, topbar, footer
 │       │   │   ├── components/         # 11 Lucide-compatible SVG icon components
-│       │   │   ├── pages/              # 12 full-page templates
+│       │   │   ├── pages/              # 14 full-page templates
 │       │   │   └── partials/           # HTMX polling targets (assets, progress)
 │       │   └── static/
 │       │       └── css/app.css         # Design system: tokens → components
@@ -310,8 +328,11 @@ CERIP/
 │       │   └── gcp/
 │       │       ├── auth.py             # GCPAuthenticator (ADC + service account)
 │       │       ├── collector.py        # ComputeInstanceCollector (aggregatedList)
+│       │       ├── collectors.py       # 9 additional GCP resource collectors
+│       │       ├── models.py           # Raw frozen dataclasses (10 resource types)
 │       │       ├── normalizer.py       # ComputeInstanceNormalizer → AssetCreate
-│       │       └── service.py          # GCPDiscoveryService (on_stage callback)
+│       │       ├── normalizers.py      # 9 additional GCP resource normalizers
+│       │       └── service.py          # GCPDiscoveryService (run / run_full)
 │       ├── inventory/
 │       │   ├── ports.py                # Protocol contracts (runtime_checkable)
 │       │   └── service.py              # InventoryService — no SQLAlchemy visible
@@ -329,7 +350,9 @@ CERIP/
 │           ├── architecture/           # Boundary tests: no google.* in inventory
 │           ├── discovery/              # GCP auth, collector, normalizer, service
 │           ├── integration/            # Real DB: domain mapping, atomicity
-│           └── unit/                   # InventoryService unit + fake invariants
+│           ├── unit/                   # InventoryService unit + fake invariants
+│           ├── test_asset_filtering.py # Enum/filter regression tests (28 tests)
+│           └── test_run_management.py  # Discovery run delete tests
 ├── docs/
 │   ├── adr/                            # ADR-001 through ADR-009 (locked decisions)
 │   ├── architecture/                   # Product vision, high-level arch, graph schema
@@ -379,6 +402,7 @@ All locked decisions require an ADR amendment before any code change challenges 
 | Phase 1.5 | CERIP Explorer: FastAPI + HTMX web UI, onboarding, live progress, full inventory views | ✓ Complete |
 | v0.5.0 | Docker Compose one-command startup, automatic migrations, health endpoints | ✓ Complete |
 | v0.5.1 | Enterprise visual polish: design tokens, gradient buttons, card shadows, glass topbar | ✓ Complete |
+| v0.6.0 | 10 GCP resource types, expanded dashboard, providers page, run management, asset filtering fix, 325 tests | ✓ Complete |
 | Phase 0.5 | Terraform lab environment (AWS) | Deferred — after Phase 2 |
 | Phase 2 | Neo4j graph layer: asset relationship projection, Cypher traversal, graph queries | **Next** |
 | Phase 3 | STRIDE threat modeling: ThreatScenario instances, ThreatLibraryEntry templates | Planned |

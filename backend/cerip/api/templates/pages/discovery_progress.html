@@ -2,7 +2,8 @@
 
 {% block content %}
 
-<div style="max-width: 720px; margin: 0 auto;">
+<div style="max-width: 720px; margin: 0 auto; animation: fadeIn .4s ease-out;">
+<style>@keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }</style>
 
   <div class="page-header">
     <h1 class="page-title">
@@ -37,15 +38,9 @@
 </div>
 
 <script>
-// Client-side redirect once the progress partial signals completion.
-// The partial sets window.__cerip_done = true when state is terminal.
-(function checkDone() {
-  if (window.__cerip_done) {
-    setTimeout(() => { window.location.href = '/dashboard'; }, 1800);
-    return;
-  }
-  setTimeout(checkDone, 500);
-})();
+// Auto-redirect disabled: the "View Results →" button in the partial handles navigation.
+// When the partial sets window.__cerip_done = true, the button is already visible.
+// Users can click it when ready — no forced redirect.
 </script>
 
 {% endblock %}

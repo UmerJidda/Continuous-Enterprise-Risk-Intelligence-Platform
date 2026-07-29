@@ -79,6 +79,17 @@ class FakeDiscoveryRunRepository:
         )
         return runs[:limit]
 
+    def delete(self, run_id: uuid.UUID) -> bool:
+        if run_id not in self._store:
+            return False
+        del self._store[run_id]
+        return True
+
+    def delete_all(self) -> int:
+        count = len(self._store)
+        self._store.clear()
+        return count
+
     def list_for_account(
         self, account_id: str, limit: int = 50
     ) -> list[DiscoveryRun]:
@@ -210,6 +221,34 @@ class FakeAssetRepository:
                 key = a.asset_type.value
                 counts[key] = counts.get(key, 0) + 1
         return counts
+
+    def count_by_provider(self) -> dict[str, int]:
+        counts: dict[str, int] = {}
+        for a in self._by_id.values():
+            if a.state == AssetState.ACTIVE:
+                key = a.provider.value
+                counts[key] = counts.get(key, 0) + 1
+        return counts
+
+    def count_by_region(self) -> dict[str, int]:
+        counts: dict[str, int] = {}
+        for a in self._by_id.values():
+            if a.state == AssetState.ACTIVE and a.region:
+                counts[a.region] = counts.get(a.region, 0) + 1
+        return counts
+
+    def count_public_assets(self) -> int:
+        return sum(
+            1 for a in self._by_id.values()
+            if a.state == AssetState.ACTIVE and getattr(a.metadata, "public_ip", None) is True
+        )
+
+    def list_distinct_regions(self) -> list[str]:
+        regions = {
+            a.region for a in self._by_id.values()
+            if a.state == AssetState.ACTIVE and a.region
+        }
+        return sorted(regions)
 
 
 class FakeAssetHistoryRepository:

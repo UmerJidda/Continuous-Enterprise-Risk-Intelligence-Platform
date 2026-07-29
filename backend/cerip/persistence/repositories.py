@@ -103,6 +103,20 @@ class SqlAlchemyDiscoveryRunRepository:
         )
         return [self._to_domain(r) for r in rows]
 
+    def delete(self, run_id: uuid.UUID) -> bool:
+        run = self._db.get(DiscoveryRunORM, run_id)
+        if run is None:
+            return False
+        self._db.delete(run)
+        self._db.flush()
+        return True
+
+    def delete_all(self) -> int:
+        count = self._db.query(DiscoveryRunORM).count()
+        self._db.query(DiscoveryRunORM).delete()
+        self._db.flush()
+        return count
+
     def list_for_account(
         self, account_id: str, limit: int = 50
     ) -> list[DiscoveryRun]:
@@ -278,7 +292,42 @@ class SqlAlchemyAssetRepository:
             .group_by(AssetORM.asset_type)
             .all()
         )
-        return {asset_type: count for asset_type, count in rows}
+        # SAEnum coerces rows back to enum members; use .value to guarantee plain strings.
+        return {(k.value if hasattr(k, "value") else str(k)): c for k, c in rows}
+
+    def count_by_provider(self) -> dict[str, int]:
+        rows = (
+            self._db.query(AssetORM.provider, func.count(AssetORM.asset_id))
+            .filter(AssetORM.state == AssetState.ACTIVE)
+            .group_by(AssetORM.provider).all()
+        )
+        return {(p.value if hasattr(p, "value") else str(p)): c for p, c in rows}
+
+    def count_by_region(self) -> dict[str, int]:
+        rows = (
+            self._db.query(AssetORM.region, func.count(AssetORM.asset_id))
+            .filter(AssetORM.state == AssetState.ACTIVE, AssetORM.region.isnot(None))
+            .group_by(AssetORM.region).all()
+        )
+        return {(r.value if hasattr(r, "value") else str(r)): c for r, c in rows}
+
+    def count_public_assets(self) -> int:
+        from sqlalchemy import text
+        try:
+            result = self._db.execute(
+                text("SELECT COUNT(*) FROM assets WHERE state = 'active' AND metadata_json->>'public_ip' = 'true'")
+            ).scalar()
+            return result or 0
+        except Exception:
+            return 0
+
+    def list_distinct_regions(self) -> list[str]:
+        rows = (
+            self._db.query(AssetORM.region)
+            .filter(AssetORM.state == AssetState.ACTIVE, AssetORM.region.isnot(None))
+            .distinct().all()
+        )
+        return sorted(r[0] for r in rows if r[0])
 
     # ------------------------------------------------------------------
     # ORM ↔ domain translation

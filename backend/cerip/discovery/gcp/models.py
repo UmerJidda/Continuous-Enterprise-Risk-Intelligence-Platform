@@ -52,3 +52,113 @@ class RawComputeInstance:
     labels: dict[str, str] = field(default_factory=dict)
     tags: list[str] = field(default_factory=list)
     raw: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class RawStorageBucket:
+    bucket_id: str      # globally unique bucket name
+    name: str
+    project_id: str
+    location: str       # e.g. "US-EAST1" or "US" for multi-region
+    storage_class: str  # STANDARD, NEARLINE, COLDLINE, ARCHIVE
+    public_access: bool # true if allUsers or allAuthenticatedUsers has any role
+    labels: dict[str, str] = field(default_factory=dict)
+    raw: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class RawCloudSQLInstance:
+    instance_id: str    # e.g. "my-db-instance"
+    name: str
+    project_id: str
+    region: str
+    database_version: str  # e.g. "POSTGRES_14"
+    tier: str              # machine tier
+    state: str             # RUNNABLE, SUSPENDED, etc.
+    public_ip: bool        # true if ipAddresses contains PRIMARY type
+    backup_enabled: bool
+    labels: dict[str, str] = field(default_factory=dict)
+    raw: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class RawVPCNetwork:
+    network_id: str     # numeric GCP resource ID
+    name: str
+    project_id: str
+    auto_create_subnetworks: bool
+    routing_mode: str   # REGIONAL or GLOBAL
+    raw: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class RawSubnet:
+    subnet_id: str      # numeric ID
+    name: str
+    project_id: str
+    region: str
+    ip_cidr_range: str
+    network: str        # full URL of parent VPC network
+    private_ip_google_access: bool
+    raw: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class RawFirewallRule:
+    rule_id: str        # numeric ID
+    name: str
+    project_id: str
+    direction: str      # INGRESS or EGRESS
+    priority: int
+    network: str        # full URL of parent VPC
+    disabled: bool
+    allows: list[dict[str, Any]] = field(default_factory=list)  # [{IPProtocol, ports}]
+    target_tags: list[str] = field(default_factory=list)
+    source_ranges: list[str] = field(default_factory=list)
+    raw: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class RawStaticIP:
+    address_id: str     # numeric ID
+    name: str
+    project_id: str
+    region: str         # empty string for global addresses
+    address: str        # the IP string e.g. "34.1.2.3"
+    status: str         # RESERVED, IN_USE
+    address_type: str   # EXTERNAL, INTERNAL
+    subnetwork: str     # URL or empty
+    raw: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class RawServiceAccount:
+    unique_id: str      # numeric unique ID
+    email: str          # projects/P/serviceAccounts/EMAIL
+    display_name: str
+    project_id: str
+    disabled: bool
+    raw: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class RawGKECluster:
+    cluster_id: str     # numeric ID (from cluster.id field)
+    name: str
+    project_id: str
+    location: str       # zone or region
+    status: str         # RUNNING, PROVISIONING, etc.
+    node_count: int
+    master_version: str
+    autopilot: bool
+    private_cluster: bool
+    raw: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class RawLoadBalancer:
+    url_map_id: str     # numeric ID of the urlMap resource
+    name: str
+    project_id: str
+    # HTTP(S) LBs are global
+    raw: dict[str, Any] = field(default_factory=dict)

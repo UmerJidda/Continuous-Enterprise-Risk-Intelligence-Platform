@@ -23,6 +23,13 @@ class AssetType(str, Enum):
     GCE_INSTANCE = "gce_instance"
     CLOUD_STORAGE_BUCKET = "cloud_storage_bucket"
     GCP_SERVICE_ACCOUNT = "gcp_service_account"
+    CLOUD_SQL_INSTANCE = "cloud_sql_instance"
+    GCP_VPC_NETWORK = "gcp_vpc_network"
+    GCP_SUBNET = "gcp_subnet"
+    GCP_FIREWALL_RULE = "gcp_firewall_rule"
+    GCP_STATIC_IP = "gcp_static_ip"
+    GKE_CLUSTER = "gke_cluster"
+    GCP_LOAD_BALANCER = "gcp_load_balancer"
     # Source control / CI
     GITHUB_REPO = "github_repo"
     PIPELINE = "pipeline"

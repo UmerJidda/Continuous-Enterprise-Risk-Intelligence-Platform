@@ -54,7 +54,7 @@
       <div class="sidebar-logo-mark">C</div>
       <div>
         <div class="sidebar-logo-name">CERIP</div>
-        <div class="sidebar-logo-version">v0.1 · Explorer</div>
+        <div class="sidebar-logo-version">v0.6 · Explorer</div>
       </div>
     </div>
 
@@ -78,6 +78,12 @@
          class="sidebar-item {% if request.url.path == '/discovery-runs' %}active{% endif %}">
         {% include "components/icon_runs.html" %}
         Discovery Runs
+      </a>
+
+      <a href="/providers"
+         class="sidebar-item {% if request.url.path == '/providers' %}active{% endif %}">
+        {% include "components/icon_pipelines.html" %}
+        Providers
       </a>
 
       <a href="/discovery"
@@ -187,7 +193,7 @@
     <footer class="footer">
       <span>CERIP Explorer</span>
       <span style="color: var(--border)">|</span>
-      <span>v0.5.1 · PostgreSQL · GCP Compute Engine · 218 tests</span>
+      <span>v0.6.0 · PostgreSQL · GCP 10 Resource Types · 297 tests</span>
       <div class="topbar-spacer"></div>
       <span style="color: var(--text-muted);">Next: Phase 2 Graph Layer</span>
     </footer>

@@ -39,34 +39,129 @@
 </div>
 
 <!-- Inventory summary tiles -->
-<div style="display:grid; grid-template-columns:repeat(6,1fr); gap:12px; margin-bottom:28px;">
+<div class="stat-grid" style="margin-bottom:28px;">
 
-  <div class="stat-card" style="grid-column:span 2;">
+  <div class="stat-card" style="cursor:pointer;" onclick="window.location='/assets'">
     <div class="stat-label">Total Assets</div>
     <div class="stat-value">{{ total }}</div>
     <div class="stat-sub">Active across all providers</div>
   </div>
 
-  {% for label, val, link_type in [
-    ('Compute',     compute, 'ec2_instance'),
-    ('Storage',     storage, 's3_bucket'),
-    ('IAM',         iam,     'iam_role'),
-    ('Cloud SQL',   db,      'rds_instance'),
-  ] %}
-  <div class="stat-card" style="cursor:pointer;" onclick="window.location='/assets?asset_type={{ link_type }}'">
-    <div class="stat-label">{{ label }}</div>
-    <div class="stat-value" style="font-size:22px;">{{ val }}</div>
-    <div class="stat-sub" style="white-space:nowrap;">{% if val > 0 %}View →{% else %}—{% endif %}</div>
+  {#
+    Compute/Storage/IAM/Databases/Networking each aggregate across providers.
+    Link to the single-type URL when only one provider is active; fall back to
+    /assets (no type filter) when multiple providers are present so the result
+    set matches the displayed count.
+  #}
+  {% set single_provider = providers_active | length == 1 %}
+  {% set active_provider = providers_active[0] if single_provider else '' %}
+
+  <div class="stat-card" style="cursor:pointer;" onclick="window.location='{% if single_provider and active_provider == 'gcp' %}/assets?asset_type=gce_instance{% elif single_provider and active_provider == 'aws' %}/assets?asset_type=ec2_instance{% else %}/assets{% endif %}'">
+    <div class="stat-label">Compute</div>
+    <div class="stat-value" style="font-size:22px;">{{ compute }}</div>
+    <div class="stat-sub">{% if compute > 0 %}View →{% else %}—{% endif %}</div>
   </div>
-  {% endfor %}
+
+  <div class="stat-card" style="cursor:pointer;" onclick="window.location='{% if single_provider and active_provider == 'gcp' %}/assets?asset_type=cloud_storage_bucket{% elif single_provider and active_provider == 'aws' %}/assets?asset_type=s3_bucket{% else %}/assets{% endif %}'">
+    <div class="stat-label">Storage</div>
+    <div class="stat-value" style="font-size:22px;">{{ storage }}</div>
+    <div class="stat-sub">{% if storage > 0 %}View →{% else %}—{% endif %}</div>
+  </div>
+
+  <div class="stat-card" style="cursor:pointer;" onclick="window.location='{% if single_provider and active_provider == 'gcp' %}/assets?asset_type=cloud_sql_instance{% elif single_provider and active_provider == 'aws' %}/assets?asset_type=rds_instance{% else %}/assets{% endif %}'">
+    <div class="stat-label">Databases</div>
+    <div class="stat-value" style="font-size:22px;">{{ db }}</div>
+    <div class="stat-sub">{% if db > 0 %}View →{% else %}—{% endif %}</div>
+  </div>
+
+  <div class="stat-card" style="cursor:pointer;" onclick="window.location='{% if network > 0 %}/assets?provider={{ active_provider if single_provider else '' }}{% else %}/assets{% endif %}'">
+    <div class="stat-label">Networking</div>
+    <div class="stat-value" style="font-size:22px;">{{ network }}</div>
+    <div class="stat-sub">{% if network > 0 %}VPC · Subnet · Firewall{% else %}—{% endif %}</div>
+  </div>
+
+  <div class="stat-card" style="cursor:pointer;" onclick="window.location='{% if single_provider and active_provider == 'gcp' %}/assets?asset_type=gcp_service_account{% elif single_provider and active_provider == 'aws' %}/assets?asset_type=iam_role{% else %}/assets{% endif %}'">
+    <div class="stat-label">IAM</div>
+    <div class="stat-value" style="font-size:22px;">{{ iam }}</div>
+    <div class="stat-sub">{% if iam > 0 %}View →{% else %}—{% endif %}</div>
+  </div>
+
+  <div class="stat-card" style="cursor:pointer;" onclick="window.location='/assets?asset_type=gke_cluster'">
+    <div class="stat-label">Kubernetes</div>
+    <div class="stat-value" style="font-size:22px;">{{ k8s }}</div>
+    <div class="stat-sub">{% if k8s > 0 %}View →{% else %}—{% endif %}</div>
+  </div>
+
+  <div class="stat-card" style="opacity:{% if public_count > 0 %}1{% else %}0.55{% endif %};">
+    <div class="stat-label">Public Assets</div>
+    <div class="stat-value" style="font-size:22px; {% if public_count > 0 %}color:var(--danger);{% endif %}">{{ public_count }}</div>
+    <div class="stat-sub">Public IP exposed</div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-label">Regions</div>
+    <div class="stat-value" style="font-size:22px;">{{ distinct_regions }}</div>
+    <div class="stat-sub">Distinct regions</div>
+  </div>
+
+  <div class="stat-card" style="cursor:pointer;" onclick="window.location='/providers'">
+    <div class="stat-label">Providers</div>
+    <div class="stat-value" style="font-size:22px;">{{ providers_active | length }}</div>
+    <div class="stat-sub">{% if providers_active %}{{ providers_active | join(', ') | upper }}{% else %}None{% endif %}</div>
+  </div>
 
   <div class="stat-card" style="opacity:{% if other > 0 %}1{% else %}0.55{% endif %}; cursor:pointer;" onclick="window.location='/assets'">
     <div class="stat-label">Other</div>
     <div class="stat-value" style="font-size:22px;">{{ other }}</div>
-    <div class="stat-sub">All types</div>
+    <div class="stat-sub">Uncategorised types</div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-label">Last Discovery</div>
+    <div class="stat-value" style="font-size:14px; line-height:1.4;">
+      {% if last_run %}{{ last_run.started_at.strftime('%b %d') }}{% else %}—{% endif %}
+    </div>
+    <div class="stat-sub">
+      {% if last_run %}{{ last_run.assets_discovered }} assets{% else %}No runs yet{% endif %}
+    </div>
   </div>
 
 </div>
+
+<!-- Distribution row -->
+{% if counts_by_provider or counts_by_region %}
+<div class="card" style="margin-bottom:24px;">
+  <div class="card-title" style="margin-bottom:14px;">Distribution</div>
+  <div style="display:flex; gap:32px; flex-wrap:wrap;">
+    {% if counts_by_provider %}
+    <div>
+      <div style="font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--text-muted); margin-bottom:8px;">By Provider</div>
+      <div style="display:flex; flex-wrap:wrap; gap:6px;">
+        {% for p, c in counts_by_provider.items() | sort %}
+        <span style="display:inline-flex; align-items:center; gap:5px; padding:3px 10px; background:var(--bg-elevated); border:1px solid var(--border); border-radius:var(--radius); font-size:12px;">
+          <span style="color:var(--text-muted);">{{ p | upper }}</span>
+          <span style="font-weight:700; color:var(--text-primary);">{{ c }}</span>
+        </span>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+    {% if counts_by_region %}
+    <div>
+      <div style="font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--text-muted); margin-bottom:8px;">By Region</div>
+      <div style="display:flex; flex-wrap:wrap; gap:6px;">
+        {% for r, c in counts_by_region.items() | sort %}
+        <span style="display:inline-flex; align-items:center; gap:5px; padding:3px 10px; background:var(--bg-elevated); border:1px solid var(--border); border-radius:var(--radius); font-size:12px;">
+          <span style="color:var(--text-muted);">{{ r }}</span>
+          <span style="font-weight:700; color:var(--text-primary);">{{ c }}</span>
+        </span>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
 
 <!-- Main two-column row -->
 <div style="display:grid; grid-template-columns:1fr 360px; gap:20px; align-items:start; margin-bottom:20px;">
@@ -188,7 +283,6 @@
 </div>
 {% endif %}
 
-<!-- Future phase placeholders -->
 <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:16px;">
 
   {% for label, phase, icon_tpl, desc in [

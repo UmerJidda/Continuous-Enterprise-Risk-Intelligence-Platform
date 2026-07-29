@@ -16,170 +16,264 @@
     <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
       <h1 class="page-title" style="margin:0;">{{ asset.name or asset.native_id }}</h1>
       <span class="badge badge-blue">{{ asset.provider.value | upper }}</span>
-      {% if asset.state.value == 'active'   %}<span class="badge badge-green">active</span>
-      {% elif asset.state.value == 'deleted' %}<span class="badge badge-red">deleted</span>
-      {% else                               %}<span class="badge badge-neutral">{{ asset.state.value }}</span>{% endif %}
+      {% if asset.state.value == 'active'   %}<span class="badge badge-green">Active</span>
+      {% elif asset.state.value == 'deleted' %}<span class="badge badge-red">Deleted</span>
+      {% else                               %}<span class="badge badge-neutral">{{ asset.state.value | capitalize }}</span>{% endif %}
       {% if asset.metadata.public_ip == true %}<span class="badge badge-red">Public IP</span>{% endif %}
     </div>
     <div class="mono" style="font-size:11.5px; color:var(--text-muted);">{{ asset.asset_id }}</div>
   </div>
 </div>
 
-<!-- Three-column layout: properties | security signals | metadata -->
-<div style="display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-bottom:20px; align-items:start;">
+<!-- Two-column layout: left (wider) + right sidebar (~320px) -->
+<div style="display:grid; grid-template-columns:1fr 320px; gap:20px; align-items:start;">
 
-  <!-- Core properties -->
-  <div class="card">
-    <div class="card-title">Properties</div>
-    <div style="display:grid; gap:10px;">
-      {% macro prop_row(label, value, mono=false) %}
-      <div style="display:grid; grid-template-columns:130px 1fr; gap:8px; align-items:baseline;">
-        <div style="font-size:11px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--text-muted);">{{ label }}</div>
-        <div style="font-size:13px; color:var(--text-primary); word-break:break-all;{% if mono %} font-family:'SF Mono',Consolas,monospace; font-size:11.5px;{% endif %}">
-          {{ value if value else '—' }}
+  <!-- LEFT COLUMN -->
+  <div style="display:flex; flex-direction:column; gap:20px;">
+
+    <!-- Card 1: General -->
+    <div class="card">
+      <div class="card-title" style="margin-bottom:16px;">General</div>
+      <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:16px;">
+
+        {% macro prop(label, value, mono=false) %}
+        <div>
+          <div style="font-size:10.5px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:var(--text-muted); margin-bottom:4px;">{{ label }}</div>
+          <div style="font-size:13px; color:var(--text-primary); word-break:break-all;{% if mono %} font-family:'SF Mono',Consolas,monospace; font-size:11.5px;{% endif %}">
+            {{ value if value else '—' }}
+          </div>
+        </div>
+        {% endmacro %}
+
+        {{ prop("Provider",          asset.provider.value | upper) }}
+        {{ prop("Native ID",         asset.native_id, mono=true) }}
+        {{ prop("CERIP UUID",        asset.asset_id,  mono=true) }}
+        {{ prop("Account / Project", asset.account_id) }}
+        {{ prop("Region",            asset.region) }}
+        {{ prop("Zone",              asset.metadata.zone) }}
+        {{ prop("Resource Type",     asset.asset_type.value | replace('_',' ')) }}
+        <div>
+          <div style="font-size:10.5px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:var(--text-muted); margin-bottom:4px;">State</div>
+          {% if asset.state.value == 'active'   %}<span class="badge badge-green">Active</span>
+          {% elif asset.state.value == 'deleted' %}<span class="badge badge-red">Deleted</span>
+          {% else                               %}<span class="badge badge-neutral">{{ asset.state.value | capitalize }}</span>{% endif %}
+        </div>
+        {{ prop("Creation Time", asset.metadata.creation_time) }}
+
+      </div>
+    </div>
+
+    <!-- Card 2: Network (conditional) -->
+    {% set has_net = asset.metadata.public_ip is not none or asset.metadata.private_ip or asset.metadata.network or asset.metadata.subnet or asset.metadata.network_id or asset.metadata.subnet_id or asset.metadata.vpc_id %}
+    {% if has_net %}
+    <div class="card">
+      <div class="card-title" style="margin-bottom:16px;">Network</div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px;">
+
+        {% macro net_prop(label, value) %}
+        {% if value is not none %}
+        <div>
+          <div style="font-size:10.5px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:var(--text-muted); margin-bottom:4px;">{{ label }}</div>
+          <div style="font-size:12px; color:var(--text-primary); word-break:break-all; font-family:'SF Mono',Consolas,monospace;">{{ value }}</div>
+        </div>
+        {% endif %}
+        {% endmacro %}
+
+        <!-- Public IP with red/green badge treatment -->
+        <div>
+          <div style="font-size:10.5px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:var(--text-muted); margin-bottom:4px;">Public IP</div>
+          {% if asset.metadata.public_ip == true %}
+            <span class="badge badge-red" style="font-size:11px;">Exposed</span>
+          {% elif asset.metadata.public_ip == false %}
+            <span class="badge badge-green" style="font-size:11px;">None</span>
+          {% else %}
+            <span style="font-size:13px; color:var(--text-muted);">—</span>
+          {% endif %}
+        </div>
+
+        {{ net_prop("Private IP",  asset.metadata.private_ip) }}
+        {{ net_prop("Network",     asset.metadata.network) }}
+        {{ net_prop("Subnet",      asset.metadata.subnet) }}
+        {{ net_prop("Network ID",  asset.metadata.network_id) }}
+        {{ net_prop("Subnet ID",   asset.metadata.subnet_id) }}
+        {{ net_prop("VPC ID",      asset.metadata.vpc_id) }}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Card 3: Identity (conditional) -->
+    {% set has_identity = asset.metadata.machine_type or asset.metadata.service_account or asset.metadata.iam_principal or asset.metadata.cluster_name or asset.metadata.node_pool %}
+    {% if has_identity %}
+    <div class="card">
+      <div class="card-title" style="margin-bottom:16px;">Identity</div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px;">
+        {% macro id_prop(label, value) %}
+        {% if value %}
+        <div>
+          <div style="font-size:10.5px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:var(--text-muted); margin-bottom:4px;">{{ label }}</div>
+          <div style="font-size:12px; color:var(--text-primary); word-break:break-all; font-family:'SF Mono',Consolas,monospace;">{{ value }}</div>
+        </div>
+        {% endif %}
+        {% endmacro %}
+        {{ id_prop("Machine Type",    asset.metadata.machine_type) }}
+        {{ id_prop("Service Account", asset.metadata.service_account) }}
+        {{ id_prop("IAM Principal",   asset.metadata.iam_principal) }}
+        {{ id_prop("Cluster Name",    asset.metadata.cluster_name) }}
+        {{ id_prop("Node Pool",       asset.metadata.node_pool) }}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Card 6: Discovery Metadata -->
+    <div class="card">
+      <div class="card-title" style="margin-bottom:16px;">Discovery Metadata</div>
+      <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:14px;">
+        <div>
+          <div style="font-size:10.5px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:var(--text-muted); margin-bottom:4px;">First Seen</div>
+          <div style="font-size:13px; color:var(--text-primary);">{{ asset.first_seen.strftime('%Y-%m-%d %H:%M UTC') if asset.first_seen else '—' }}</div>
+        </div>
+        <div>
+          <div style="font-size:10.5px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:var(--text-muted); margin-bottom:4px;">Last Seen</div>
+          <div style="font-size:13px; color:var(--text-primary);">{{ asset.last_seen.strftime('%Y-%m-%d %H:%M UTC') if asset.last_seen else '—' }}</div>
+        </div>
+        <div>
+          <div style="font-size:10.5px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:var(--text-muted); margin-bottom:4px;">Raw Type</div>
+          <div style="font-size:12px; color:var(--text-secondary); font-family:'SF Mono',Consolas,monospace;">{{ asset.asset_type.value }}</div>
         </div>
       </div>
-      {% endmacro %}
-
-      {{ prop_row("Name",       asset.name) }}
-      {{ prop_row("Native ID",  asset.native_id,  mono=true) }}
-      {{ prop_row("Asset ID",   asset.asset_id,   mono=true) }}
-      {{ prop_row("Type",       asset.asset_type.value | replace('_',' ')) }}
-      {{ prop_row("Provider",   asset.provider.value | upper) }}
-      {{ prop_row("Project",    asset.account_id) }}
-      {{ prop_row("Region",     asset.region) }}
-      {{ prop_row("First Seen", asset.first_seen.strftime('%Y-%m-%d %H:%M UTC') if asset.first_seen else None) }}
-      {{ prop_row("Last Seen",  asset.last_seen.strftime('%Y-%m-%d %H:%M UTC') if asset.last_seen else None) }}
     </div>
-  </div>
 
-  <!-- Security signals -->
-  <div class="card">
-    <div class="card-title">Security Signals</div>
-    <div style="display:grid; gap:0;">
-      {% macro signal_row(label, value, ok_val, ok_badge, bad_badge) %}
-      <div style="display:flex; align-items:center; justify-content:space-between; padding:9px 0; border-bottom:1px solid var(--border);">
-        <span style="font-size:13px; color:var(--text-secondary);">{{ label }}</span>
-        {% if value == ok_val %}<span class="badge {{ ok_badge }}" style="font-size:11px;">{{ 'No' if ok_val == false else 'Yes' }}</span>
-        {% elif value is not none %}<span class="badge {{ bad_badge }}" style="font-size:11px;">{{ 'Yes' if ok_val == false else 'No' }}</span>
-        {% else %}<span class="badge badge-neutral" style="font-size:11px;">unknown</span>{% endif %}
+    <!-- Card 7: Change Timeline -->
+    <div class="card">
+      <div class="card-title" style="margin-bottom:14px;">Change History</div>
+      {% if history %}
+      <div style="position:relative; padding-left:20px;">
+        <!-- timeline spine -->
+        <div style="position:absolute; left:6px; top:0; bottom:0; width:1px; background:var(--border);"></div>
+
+        {% for entry in history %}
+        <div style="position:relative; padding-bottom:18px;">
+          <!-- dot -->
+          <div style="position:absolute; left:-14px; top:3px; width:9px; height:9px; border-radius:50%;
+            {% if entry.change_type.value == 'created' %}background:var(--success);
+            {% elif entry.change_type.value == 'deleted'%}background:var(--danger);
+            {% else %}background:var(--accent);{% endif %}
+            border:2px solid var(--bg-base);"></div>
+
+          <div style="display:flex; align-items:center; gap:8px; margin-bottom:3px;">
+            {% if entry.change_type.value == 'created' %}<span class="badge badge-green"   style="font-size:10px;">Created</span>
+            {% elif entry.change_type.value == 'updated'%}<span class="badge badge-blue"    style="font-size:10px;">Updated</span>
+            {% elif entry.change_type.value == 'deleted'%}<span class="badge badge-red"     style="font-size:10px;">Deleted</span>
+            {% else                                      %}<span class="badge badge-neutral" style="font-size:10px;">{{ entry.change_type.value | capitalize }}</span>{% endif %}
+            <span style="font-size:11.5px; color:var(--text-muted);">
+              {{ entry.timestamp.strftime('%Y-%m-%d %H:%M UTC') if entry.timestamp else '—' }}
+            </span>
+          </div>
+
+          {% if entry.new_value %}
+          <div class="mono" style="font-size:10.5px; color:var(--text-secondary); background:var(--bg-elevated); border:1px solid var(--border); border-radius:var(--radius); padding:6px 10px; max-height:60px; overflow:hidden;">
+            {{ entry.new_value | tojson }}
+          </div>
+          {% endif %}
+        </div>
+        {% endfor %}
       </div>
-      {% endmacro %}
-
-      {{ signal_row("Public IP Exposure",  asset.metadata.public_ip,          false, "badge-green", "badge-red")   }}
-      {{ signal_row("Public Access",       asset.metadata.public_access,       false, "badge-green", "badge-red")   }}
-      {{ signal_row("Public Invoke",       asset.metadata.public_invoke,       false, "badge-green", "badge-red")   }}
-      {{ signal_row("Encryption Enabled",  asset.metadata.encryption_enabled,  true,  "badge-green", "badge-red")   }}
-
-      <!-- Phase 4 placeholders -->
-      <div style="display:flex; align-items:center; justify-content:space-between; padding:9px 0; border-bottom:1px solid var(--border); opacity:.38;">
-        <span style="font-size:13px; color:var(--text-secondary);">Attack Paths Through</span>
-        <span class="badge badge-neutral" style="font-size:10px;">Phase 4</span>
-      </div>
-      <div style="display:flex; align-items:center; justify-content:space-between; padding:9px 0; opacity:.38;">
-        <span style="font-size:13px; color:var(--text-secondary);">Risk Score</span>
-        <span class="badge badge-neutral" style="font-size:10px;">Phase 5</span>
-      </div>
-    </div>
-  </div>
-
-</div>
-
-<!-- Tags -->
-{% if asset.metadata.tags %}
-<div class="card" style="margin-bottom:20px;">
-  <div class="card-title">Tags &amp; Labels</div>
-  <div style="display:flex; gap:6px; flex-wrap:wrap;">
-    {% for key, val in asset.metadata.tags.items() %}
-    <div style="display:inline-flex; align-items:center; background:var(--bg-elevated); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; font-size:12px;">
-      <span style="padding:3px 8px; color:var(--text-secondary); border-right:1px solid var(--border);">{{ key }}</span>
-      <span style="padding:3px 8px; color:var(--text-primary);">{{ val or '—' }}</span>
-    </div>
-    {% endfor %}
-  </div>
-</div>
-{% endif %}
-
-<!-- Metadata (raw key fields) -->
-{% set raw = asset.metadata.raw %}
-{% if raw %}
-<div class="card" style="margin-bottom:20px;" x-data="{open:false}">
-  <div class="card-title" style="display:flex; align-items:center; justify-content:space-between; cursor:pointer; margin-bottom:0;" @click="open=!open">
-    Raw Metadata
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" :style="open ? 'transform:rotate(180deg)' : ''"><polyline points="6 9 12 15 18 9"/></svg>
-  </div>
-  <div x-show="open" style="margin-top:14px;">
-    <pre style="font-size:11px; color:var(--text-secondary); background:var(--bg-elevated); border:1px solid var(--border); border-radius:var(--radius); padding:14px; overflow-x:auto; line-height:1.6; margin:0;">{{ raw | tojson(indent=2) }}</pre>
-  </div>
-</div>
-{% endif %}
-
-<!-- Change history -->
-<div class="card" style="margin-bottom:20px;">
-  <div class="card-title" style="margin-bottom:14px;">Change History</div>
-  {% if history %}
-  <div style="position:relative; padding-left:20px;">
-    <!-- timeline spine -->
-    <div style="position:absolute; left:6px; top:0; bottom:0; width:1px; background:var(--border);"></div>
-
-    {% for entry in history %}
-    <div style="position:relative; padding-bottom:18px;">
-      <!-- dot -->
-      <div style="position:absolute; left:-14px; top:3px; width:9px; height:9px; border-radius:50%;
-        {% if entry.change_type.value == 'created' %}background:var(--success);
-        {% elif entry.change_type.value == 'deleted'%}background:var(--danger);
-        {% else %}background:var(--accent);{% endif %}
-        border:2px solid var(--bg-base);"></div>
-
-      <div style="display:flex; align-items:center; gap:8px; margin-bottom:3px;">
-        {% if entry.change_type.value == 'created' %}<span class="badge badge-green"   style="font-size:10px;">created</span>
-        {% elif entry.change_type.value == 'updated'%}<span class="badge badge-blue"    style="font-size:10px;">updated</span>
-        {% elif entry.change_type.value == 'deleted'%}<span class="badge badge-red"     style="font-size:10px;">deleted</span>
-        {% else                                      %}<span class="badge badge-neutral" style="font-size:10px;">{{ entry.change_type.value }}</span>{% endif %}
-        <span style="font-size:11.5px; color:var(--text-muted);">
-          {{ entry.timestamp.strftime('%Y-%m-%d %H:%M UTC') if entry.timestamp else '—' }}
-        </span>
-      </div>
-
-      {% if entry.new_value %}
-      <div class="mono" style="font-size:10.5px; color:var(--text-secondary); background:var(--bg-elevated); border:1px solid var(--border); border-radius:var(--radius); padding:6px 10px; max-height:60px; overflow:hidden;">
-        {{ entry.new_value | tojson }}
-      </div>
+      {% else %}
+      <div style="font-size:13px; color:var(--text-muted); padding:8px 0;">No history recorded yet.</div>
       {% endif %}
     </div>
-    {% endfor %}
-  </div>
-  {% else %}
-  <div style="font-size:13px; color:var(--text-muted); padding:8px 0;">No history recorded yet.</div>
-  {% endif %}
-</div>
 
-<!-- Future panels -->
-<div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+    <!-- Future panels -->
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+      <div class="card" style="opacity:.38; pointer-events:none;">
+        <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
+          {% include "components/icon_graph.html" %}
+          <span style="font-size:13px; font-weight:600; color:var(--text-secondary);">Related Assets</span>
+          <span class="badge badge-neutral" style="margin-left:auto; font-size:10px;">Phase 2</span>
+        </div>
+        <div style="font-size:12px; color:var(--text-muted);">
+          Graph traversal from this asset — connected services, IAM relationships, network adjacency. Powered by Neo4j.
+        </div>
+      </div>
+      <div class="card" style="opacity:.38; pointer-events:none;">
+        <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
+          {% include "components/icon_attackpaths.html" %}
+          <span style="font-size:13px; font-weight:600; color:var(--text-secondary);">Attack Paths</span>
+          <span class="badge badge-neutral" style="margin-left:auto; font-size:10px;">Phase 4</span>
+        </div>
+        <div style="font-size:12px; color:var(--text-muted);">
+          Which AP-01–AP-10 patterns traverse this asset. Confirmed instances scored by L × I × R / 25.
+        </div>
+      </div>
+    </div>
 
-  <div class="card" style="opacity:.38; pointer-events:none;">
-    <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
-      {% include "components/icon_graph.html" %}
-      <span style="font-size:13px; font-weight:600; color:var(--text-secondary);">Related Assets</span>
-      <span class="badge badge-neutral" style="margin-left:auto; font-size:10px;">Phase 2</span>
-    </div>
-    <div style="font-size:12px; color:var(--text-muted);">
-      Graph traversal from this asset — connected services, IAM relationships, network adjacency.
-      Powered by Neo4j.
-    </div>
-  </div>
+  </div><!-- end left column -->
 
-  <div class="card" style="opacity:.38; pointer-events:none;">
-    <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
-      {% include "components/icon_attackpaths.html" %}
-      <span style="font-size:13px; font-weight:600; color:var(--text-secondary);">Attack Paths</span>
-      <span class="badge badge-neutral" style="margin-left:auto; font-size:10px;">Phase 4</span>
-    </div>
-    <div style="font-size:12px; color:var(--text-muted);">
-      Which AP-01–AP-10 patterns traverse this asset. Confirmed instances scored by L × I × R / 25.
-    </div>
-  </div>
+  <!-- RIGHT COLUMN -->
+  <div style="display:flex; flex-direction:column; gap:20px;">
 
-</div>
+    <!-- Card 4: Security Signals (always render) -->
+    <div class="card">
+      <div class="card-title" style="margin-bottom:4px;">Security Signals</div>
+      <div style="display:grid; gap:0;">
+        {% macro signal_row(label, value, ok_val, ok_badge, bad_badge) %}
+        <div style="display:flex; align-items:center; justify-content:space-between; padding:9px 0; border-bottom:1px solid var(--border);">
+          <span style="font-size:13px; color:var(--text-secondary);">{{ label }}</span>
+          {% if value == ok_val %}<span class="badge {{ ok_badge }}" style="font-size:11px;">{{ 'No' if ok_val == false else 'Yes' }}</span>
+          {% elif value is not none %}<span class="badge {{ bad_badge }}" style="font-size:11px;">{{ 'Yes' if ok_val == false else 'No' }}</span>
+          {% else %}<span class="badge badge-neutral" style="font-size:11px;">unknown</span>{% endif %}
+        </div>
+        {% endmacro %}
+
+        {{ signal_row("Public IP Exposure",  asset.metadata.public_ip,           false, "badge-green", "badge-red")    }}
+        {{ signal_row("Public Access",       asset.metadata.public_access,        false, "badge-green", "badge-red")    }}
+        {{ signal_row("Public Invoke",       asset.metadata.public_invoke,        false, "badge-green", "badge-red")    }}
+        {{ signal_row("Encryption Enabled",  asset.metadata.encryption_enabled,   true,  "badge-green", "badge-red")    }}
+        {{ signal_row("Deletion Protection", asset.metadata.deletion_protection,  true,  "badge-green", "badge-yellow") }}
+
+        <div style="display:flex; align-items:center; justify-content:space-between; padding:9px 0; border-bottom:1px solid var(--border); opacity:.38;">
+          <span style="font-size:13px; color:var(--text-secondary);">Attack Paths Through</span>
+          <span class="badge badge-neutral" style="font-size:10px;">Phase 4</span>
+        </div>
+        <div style="display:flex; align-items:center; justify-content:space-between; padding:9px 0; opacity:.38;">
+          <span style="font-size:13px; color:var(--text-secondary);">Risk Score</span>
+          <span class="badge badge-neutral" style="font-size:10px;">Phase 5</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Card 5: Labels & Tags (conditional) -->
+    {% set tag_source = asset.metadata.labels if asset.metadata.labels else asset.metadata.tags %}
+    {% if tag_source %}
+    <div class="card">
+      <div class="card-title" style="margin-bottom:12px;">Labels &amp; Tags</div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        {% for key, val in tag_source.items() %}
+        <div style="display:inline-flex; align-items:center; background:var(--bg-elevated); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; font-size:12px;">
+          <span style="padding:3px 8px; color:var(--text-secondary); border-right:1px solid var(--border);">{{ key }}</span>
+          <span style="padding:3px 8px; color:var(--text-primary);">{{ val or '—' }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Raw Metadata (collapsible) -->
+    {% set raw = asset.metadata.raw %}
+    {% if raw %}
+    <div class="card" x-data="{open:false}">
+      <div class="card-title" style="display:flex; align-items:center; justify-content:space-between; cursor:pointer; margin-bottom:0;" @click="open=!open">
+        Raw Metadata
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" :style="open ? 'transform:rotate(180deg)' : ''"><polyline points="6 9 12 15 18 9"/></svg>
+      </div>
+      <div x-show="open" style="margin-top:14px;">
+        <pre style="font-size:11px; color:var(--text-secondary); background:var(--bg-elevated); border:1px solid var(--border); border-radius:var(--radius); padding:14px; overflow-x:auto; line-height:1.6; margin:0;">{{ raw | tojson(indent=2) }}</pre>
+      </div>
+    </div>
+    {% endif %}
+
+  </div><!-- end right column -->
+
+</div><!-- end two-column layout -->
 
 {% endblock %}

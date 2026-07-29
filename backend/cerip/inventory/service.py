@@ -181,3 +181,21 @@ class InventoryService:
 
     def list_runs(self, limit: int = 50) -> list[DiscoveryRun]:
         return self._runs.list_recent(limit=limit)
+
+    def delete_run(self, run_id: uuid.UUID) -> bool:
+        return self._runs.delete(run_id)
+
+    def delete_all_runs(self) -> int:
+        return self._runs.delete_all()
+
+    def count_assets_by_provider(self) -> dict[str, int]:
+        return self._assets.count_by_provider()
+
+    def count_assets_by_region(self) -> dict[str, int]:
+        return self._assets.count_by_region()
+
+    def count_public_assets(self) -> int:
+        return self._assets.count_public_assets()
+
+    def list_distinct_regions(self) -> list[str]:
+        return self._assets.list_distinct_regions()

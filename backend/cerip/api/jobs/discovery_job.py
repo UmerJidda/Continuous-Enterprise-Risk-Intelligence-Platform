@@ -35,7 +35,12 @@ if TYPE_CHECKING:
 STAGES = [
     "Authenticating",
     "Discovering Compute",
-    "Normalizing Assets",
+    "Discovering Storage",
+    "Discovering Databases",
+    "Discovering Networking",
+    "Discovering IAM",
+    "Discovering Kubernetes",
+    "Discovering Load Balancers",
     "Persisting Assets",
     "Recording History",
     "Completing Discovery",
@@ -180,8 +185,6 @@ def _run_job(
         from sqlalchemy.orm import sessionmaker
 
         from cerip.bootstrap import build_inventory_service
-        from cerip.discovery.gcp.collector import ComputeInstanceCollector
-        from cerip.discovery.gcp.normalizer import ComputeInstanceNormalizer
         from cerip.discovery.gcp.service import GCPDiscoveryService
 
         _append_log(job_id, "[0.0s] Authenticating")
@@ -198,11 +201,13 @@ def _run_job(
 
         try:
             inventory_svc = build_inventory_service(db)
-            collector     = ComputeInstanceCollector(authenticator)
-            normalizer    = ComputeInstanceNormalizer()
-            discovery_svc = GCPDiscoveryService(inventory_svc, collector, normalizer)
+            discovery_svc = GCPDiscoveryService.for_full_run(inventory_svc)
 
-            result = discovery_svc.run(project_id=project_id, on_stage=on_stage)
+            result = discovery_svc.run_full(
+                project_id=project_id,
+                authenticator=authenticator,
+                on_stage=on_stage,
+            )
 
             db.commit()
 
