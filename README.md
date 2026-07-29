@@ -279,6 +279,7 @@ The providers page shows all supported cloud providers with connection status (C
 History of all discovery runs with status badge (Completed/Failed/Running/Partial), provider, timing, and asset count. Delete individual runs or all runs (asset inventory is unaffected). Click any run for the full detail view including per-stage timestamps.
 
 ### Discovery Completion
+![Provider Selection](docs/images/discovery_completion.png)
 
 After discovery finishes, a completion page shows final job statistics before the user navigates to the inventory. The page stays visible until the user explicitly clicks "View Results" — no auto-redirect.
 
@@ -402,7 +403,6 @@ All locked decisions require an ADR amendment before any code change challenges 
 | Phase 1.5 | CERIP Explorer: FastAPI + HTMX web UI, onboarding, live progress, full inventory views | ✓ Complete |
 | v0.5.0 | Docker Compose one-command startup, automatic migrations, health endpoints | ✓ Complete |
 | v0.5.1 | Enterprise visual polish: design tokens, gradient buttons, card shadows, glass topbar | ✓ Complete |
-| v0.6.0 | 10 GCP resource types, expanded dashboard, providers page, run management, asset filtering fix, 325 tests | ✓ Complete |
 | Phase 0.5 | Terraform lab environment (AWS) | Deferred — after Phase 2 |
 | Phase 2 | Neo4j graph layer: asset relationship projection, Cypher traversal, graph queries | **Next** |
 | Phase 3 | STRIDE threat modeling: ThreatScenario instances, ThreatLibraryEntry templates | Planned |
