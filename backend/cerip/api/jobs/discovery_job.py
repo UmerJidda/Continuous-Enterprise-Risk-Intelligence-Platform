@@ -211,6 +211,39 @@ def _run_job(
 
             db.commit()
 
+            # Optional graph projection — skipped if NEO4J_URI is not configured
+            try:
+                from cerip.graph.infrastructure.neo4j.neo4j_client import (
+                    get_neo4j_driver,
+                    is_neo4j_configured,
+                )
+                if is_neo4j_configured() and result.success:
+                    from cerip.graph.application.services.graph_projection_service import (
+                        GraphProjectionService,
+                    )
+                    from cerip.graph.infrastructure.neo4j.neo4j_repository import (
+                        Neo4jGraphRepository,
+                    )
+                    elapsed = round(time.monotonic() - start, 1)
+                    _append_log(job_id, f"[{elapsed:.1f}s] Projecting graph")
+                    graph_repo = Neo4jGraphRepository(get_neo4j_driver())
+                    proj_svc = GraphProjectionService(
+                        graph_repo=graph_repo,
+                        asset_repo=build_inventory_service(db)._assets,
+                    )
+                    proj = proj_svc.project_account(
+                        account_id=project_id,
+                        run_id=str(result.run.id) if result.run else None,
+                    )
+                    _append_log(
+                        job_id,
+                        f"  Graph: {proj.nodes_created} created, "
+                        f"{proj.nodes_updated} updated, "
+                        f"{proj.relationships_upserted} rels",
+                    )
+            except Exception as graph_exc:  # noqa: BLE001
+                _append_log(job_id, f"  ⚠ Graph projection skipped: {graph_exc}")
+
         finally:
             db.close()
 
