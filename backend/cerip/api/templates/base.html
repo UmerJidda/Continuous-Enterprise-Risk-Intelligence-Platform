@@ -54,7 +54,7 @@
       <div class="sidebar-logo-mark">C</div>
       <div>
         <div class="sidebar-logo-name">CERIP</div>
-        <div class="sidebar-logo-version">v0.6 · Explorer</div>
+        <div class="sidebar-logo-version">v0.7 · Explorer</div>
       </div>
     </div>
 
@@ -97,11 +97,11 @@
     <div class="sidebar-section">
       <div class="sidebar-section-label">Security</div>
 
-      <span class="sidebar-item disabled">
+      <a href="/explorer/graph"
+         class="sidebar-item {% if request.url.path.startswith('/explorer/graph') %}active{% endif %}">
         {% include "components/icon_graph.html" %}
         Graph
-        <span class="coming-soon-label">Phase 2</span>
-      </span>
+      </a>
 
       <span class="sidebar-item disabled">
         {% include "components/icon_threats.html" %}

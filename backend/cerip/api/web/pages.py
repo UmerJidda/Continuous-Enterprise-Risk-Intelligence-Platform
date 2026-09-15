@@ -403,3 +403,14 @@ def settings(request: Request):
     return get_templates().TemplateResponse(
         request, "pages/settings.html", _ctx(page_title="Settings", connection_label=_connection_label(request))
     )
+
+
+# ---------------------------------------------------------------------------
+# Graph Explorer
+# ---------------------------------------------------------------------------
+
+@router.get("/explorer/graph")
+def graph_explorer(request: Request):
+    return get_templates().TemplateResponse(
+        request, "pages/graph_explorer.html", _ctx(page_title="Infrastructure Graph", connection_label=_connection_label(request))
+    )

@@ -1,0 +1,1120 @@
+/* ============================================================
+   CERIP Graph Explorer — layout and component styles
+   ============================================================ */
+
+/* ── Three-panel shell ─────────────────────────────────────── */
+
+.graph-explorer-shell {
+  display: flex;
+  height: calc(100vh - 57px);   /* subtract topbar height */
+  overflow: hidden;
+  background: var(--bg-base);
+}
+
+.graph-left-panel {
+  width: 260px;
+  flex-shrink: 0;
+  background: var(--bg-surface);
+  border-right: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.graph-canvas {
+  flex: 1;
+  position: relative;
+  background: var(--bg-base);
+  overflow: hidden;
+}
+
+.graph-right-panel {
+  width: 300px;
+  flex-shrink: 0;
+  background: var(--bg-surface);
+  border-left: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* ── Panel headers ─────────────────────────────────────────── */
+
+.graph-panel-header {
+  padding: 14px 16px 10px;
+  border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.graph-panel-title {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--text-muted);
+}
+
+.graph-panel-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px;
+}
+
+/* ── Search bar ────────────────────────────────────────────── */
+
+.graph-search-wrap {
+  padding: 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.graph-search-input {
+  width: 100%;
+  padding: 7px 10px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  color: var(--text-primary);
+  font-size: 13px;
+  outline: none;
+  transition: border-color var(--t-fast);
+}
+
+.graph-search-input:focus {
+  border-color: var(--accent-blue);
+}
+
+.graph-search-input::placeholder {
+  color: var(--text-dim);
+}
+
+/* ── Project list ──────────────────────────────────────────── */
+
+.project-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background var(--t-fast);
+  margin-bottom: 2px;
+}
+
+.project-item:hover {
+  background: var(--bg-hover);
+}
+
+.project-item.active {
+  background: rgba(79, 142, 247, 0.12);
+  border: 1px solid rgba(79, 142, 247, 0.25);
+}
+
+.project-item-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background: rgba(79, 142, 247, 0.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent-blue);
+  flex-shrink: 0;
+}
+
+.project-item-name {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.project-item-count {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+/* ── Filter chips ──────────────────────────────────────────── */
+
+.graph-filter-section {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.graph-filter-label {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--text-dim);
+  margin-bottom: 6px;
+}
+
+.graph-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.graph-chip {
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  font-size: 11px;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: background var(--t-fast), border-color var(--t-fast), color var(--t-fast);
+  user-select: none;
+}
+
+.graph-chip:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.graph-chip.active {
+  background: rgba(79, 142, 247, 0.15);
+  border-color: rgba(79, 142, 247, 0.4);
+  color: var(--accent-blue);
+}
+
+/* ── Stats widget ──────────────────────────────────────────── */
+
+.graph-stats-widget {
+  position: absolute;
+  bottom: 16px;
+  left: 16px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 10px 14px;
+  display: flex;
+  gap: 16px;
+  z-index: 10;
+  box-shadow: var(--shadow-md);
+}
+
+.graph-stat {
+  text-align: center;
+}
+
+.graph-stat-value {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1;
+}
+
+.graph-stat-label {
+  font-size: 10px;
+  color: var(--text-dim);
+  margin-top: 2px;
+}
+
+/* ── Toolbar ───────────────────────────────────────────────── */
+
+.graph-toolbar {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  gap: 4px;
+  z-index: 10;
+}
+
+.graph-toolbar-btn {
+  padding: 6px 10px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  color: var(--text-muted);
+  font-size: 12px;
+  cursor: pointer;
+  transition: background var(--t-fast), color var(--t-fast);
+}
+
+.graph-toolbar-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+/* ── ReactFlow dark theme overrides ───────────────────────── */
+
+.react-flow__background {
+  background: var(--bg-base) !important;
+}
+
+.react-flow__minimap {
+  background: var(--bg-surface) !important;
+  border: 1px solid var(--border-subtle) !important;
+  border-radius: 6px !important;
+  overflow: hidden;
+  width: 225px !important;
+  height: 150px !important;
+}
+.react-flow__minimap-mask {
+  fill: rgba(10,10,14,0.65) !important;
+}
+
+.react-flow__controls {
+  background: var(--bg-elevated) !important;
+  border: 1px solid var(--border-subtle) !important;
+  border-radius: 6px !important;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm) !important;
+}
+
+.react-flow__controls-button {
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 1px solid var(--border-subtle) !important;
+  fill: var(--text-muted) !important;
+}
+
+.react-flow__controls-button:hover {
+  background: var(--bg-hover) !important;
+  fill: var(--text-primary) !important;
+}
+
+.react-flow__edge-path {
+  stroke-opacity: 0.6;
+}
+
+.react-flow__edge.selected .react-flow__edge-path {
+  stroke-opacity: 1;
+}
+
+/* ── Custom node cards ─────────────────────────────────────── */
+
+.infra-node {
+  border-radius: 8px;
+  border-width: 1px;
+  border-style: solid;
+  background: var(--bg-elevated);
+  min-width: 140px;
+  box-shadow: var(--shadow-card);
+  transition: box-shadow var(--t-fast);
+  cursor: pointer;
+}
+
+.infra-node:hover {
+  box-shadow: var(--shadow-lg);
+}
+
+.infra-node.selected {
+  outline: 2px solid var(--accent-blue);
+  outline-offset: 2px;
+}
+
+.infra-node-header {
+  padding: 8px 10px;
+  border-radius: 7px 7px 0 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.infra-node-icon {
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.infra-node-label-text {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  opacity: 0.75;
+}
+
+.infra-node-body {
+  padding: 6px 10px 8px;
+}
+
+.infra-node-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 160px;
+}
+
+.infra-node-region {
+  font-size: 10px;
+  color: var(--text-dim);
+  margin-top: 2px;
+}
+
+.infra-node-expand-hint {
+  font-size: 9px;
+  color: var(--text-dim);
+  margin-top: 4px;
+  opacity: 0;
+  transition: opacity var(--t-fast);
+}
+
+.infra-node:hover .infra-node-expand-hint {
+  opacity: 1;
+}
+
+/* ── Node detail panel ─────────────────────────────────────── */
+
+.node-detail-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: var(--text-dim);
+  font-size: 13px;
+  text-align: center;
+  padding: 24px;
+  gap: 8px;
+}
+
+.node-detail-header {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.node-detail-icon-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.node-detail-big-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.node-detail-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  word-break: break-all;
+}
+
+.node-detail-subtitle {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 1px;
+}
+
+.node-detail-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 16px;
+}
+
+.node-detail-section {
+  margin-bottom: 16px;
+}
+
+.node-detail-section-title {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--text-dim);
+  margin-bottom: 6px;
+}
+
+.node-detail-kv {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.node-detail-kv-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.node-detail-key {
+  font-size: 11px;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.node-detail-val {
+  font-size: 11px;
+  color: var(--text-primary);
+  text-align: right;
+  word-break: break-all;
+}
+
+.node-detail-rel-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.node-detail-rel-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  background: var(--bg-elevated);
+  border-radius: 5px;
+  cursor: pointer;
+  transition: background var(--t-fast);
+}
+
+.node-detail-rel-item:hover {
+  background: var(--bg-hover);
+}
+
+.node-detail-rel-type {
+  font-size: 10px;
+  font-family: var(--font-mono, monospace);
+  color: var(--accent-blue);
+  flex-shrink: 0;
+}
+
+.node-detail-rel-target {
+  font-size: 11px;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── Empty / loading states ────────────────────────────────── */
+
+.graph-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  gap: 10px;
+  color: var(--text-dim);
+  text-align: center;
+  padding: 32px;
+}
+
+.graph-empty-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.graph-empty-body {
+  font-size: 13px;
+  max-width: 280px;
+  line-height: 1.5;
+}
+
+.graph-loading-spinner {
+  width: 32px;
+  height: 32px;
+  border: 3px solid var(--border-subtle);
+  border-top-color: var(--accent-blue);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ── Search result list ────────────────────────────────────── */
+
+.search-result-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: background var(--t-fast);
+}
+
+.search-result-item:hover {
+  background: var(--bg-hover);
+}
+
+.search-result-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 3px;
+}
+
+.search-result-text {
+  min-width: 0;
+}
+
+.search-result-name {
+  font-size: 12px;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.search-result-meta {
+  font-size: 10px;
+  color: var(--text-dim);
+}
+
+.graph-search-hint {
+  font-size: 11px;
+  color: var(--text-dim);
+  padding: 4px 2px 0;
+}
+
+.graph-empty-hint {
+  font-size: 12px;
+  color: var(--text-dim);
+  padding: 8px 0;
+  line-height: 1.5;
+}
+
+/* ── Summary widget ────────────────────────────────────────── */
+
+.graph-summary-widget {
+  display: flex;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  gap: 12px;
+  flex-shrink: 0;
+  background: var(--bg-elevated);
+}
+
+.graph-summary-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.graph-summary-value {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1;
+}
+
+.graph-summary-label {
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  color: var(--text-dim);
+}
+
+/* ── Grouped filters ───────────────────────────────────────── */
+
+.graph-filter-group {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.graph-filter-group-label {
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .07em;
+  color: var(--text-dim);
+  margin-bottom: 5px;
+}
+
+.graph-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 0;
+  cursor: pointer;
+  user-select: none;
+}
+
+.graph-filter-row.dimmed {
+  opacity: 0.45;
+}
+
+.graph-filter-row input[type="checkbox"] {
+  flex-shrink: 0;
+  width: 13px;
+  height: 13px;
+  margin: 0;
+}
+
+.graph-filter-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.graph-filter-name {
+  font-size: 11px;
+  color: var(--text-secondary);
+  flex: 1;
+}
+
+.graph-filter-count {
+  font-size: 10px;
+  color: var(--text-dim);
+  background: var(--bg-overlay);
+  border-radius: 8px;
+  padding: 0 5px;
+  flex-shrink: 0;
+}
+
+/* ── Toolbar improvements ──────────────────────────────────── */
+
+.graph-toolbar-sep {
+  width: 1px;
+  height: 20px;
+  background: var(--border-subtle);
+  margin: 0 2px;
+}
+
+.graph-toolbar-btn--action {
+  color: var(--accent-blue) !important;
+  border-color: rgba(79,142,247,0.3) !important;
+}
+
+.graph-toolbar-btn--danger {
+  color: #f87171 !important;
+}
+
+.graph-toolbar-btn--danger:hover {
+  background: rgba(239,68,68,0.1) !important;
+  border-color: rgba(239,68,68,0.3) !important;
+}
+
+.graph-toolbar-btn.active {
+  background: rgba(79,142,247,0.12) !important;
+  color: var(--accent-blue) !important;
+  border-color: rgba(79,142,247,0.3) !important;
+}
+
+/* ── Node improvements ─────────────────────────────────────── */
+
+.infra-node.expanded::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 11px;
+  border: 1.5px solid var(--node-accent, #4f8ef7);
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+/* ── Pulse animation (search result centering) ─────────────── */
+
+@keyframes nodePulse {
+  0%   { box-shadow: 0 0 0 0 rgba(79,142,247,0.7); }
+  50%  { box-shadow: 0 0 0 10px rgba(79,142,247,0); }
+  100% { box-shadow: 0 0 0 0 rgba(79,142,247,0); }
+}
+
+.infra-node.pulsing {
+  animation: nodePulse 1.4s ease-out;
+}
+
+/* ── Inspector relationship improvements ───────────────────── */
+
+.node-detail-rel-group {
+  margin-bottom: 10px;
+}
+
+.node-detail-rel-group-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.node-detail-rel-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.node-detail-rel-type-label {
+  font-size: 10px;
+  font-family: var(--font-mono, monospace);
+  color: var(--text-muted);
+  flex: 1;
+}
+
+.node-detail-rel-count {
+  font-size: 10px;
+  color: var(--text-dim);
+  background: var(--bg-overlay);
+  border-radius: 8px;
+  padding: 0 5px;
+}
+
+.node-detail-rel-dir {
+  font-size: 10px;
+  color: var(--text-dim);
+  font-family: var(--font-mono, monospace);
+  flex-shrink: 0;
+}
+
+.node-detail-rel-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+/* ── Inspector coming-soon placeholders ────────────────────── */
+
+.node-detail-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  margin-bottom: 6px;
+  opacity: 0.4;
+}
+
+.node-detail-placeholder-title {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.node-detail-placeholder-badge {
+  font-size: 9px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  color: var(--text-dim);
+  background: var(--bg-overlay);
+  border-radius: 3px;
+  padding: 1px 5px;
+}
+
+/* =========================================================
+   v0.7.1.2 additions — Project hero, VPC hex, RegionGroup,
+   mode toggle
+   ========================================================= */
+
+/* Project hero node — pill shape, visually dominant */
+.project-hero-node {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 28px;
+  min-width: 280px;
+  background: linear-gradient(135deg, rgba(79,142,247,0.22) 0%, rgba(48,112,238,0.14) 60%, rgba(32,90,200,0.08) 100%);
+  border: 2px solid rgba(79,142,247,0.65);
+  border-radius: 44px;
+  cursor: pointer;
+  user-select: none;
+  box-shadow: 0 0 24px rgba(79,142,247,0.12), inset 0 1px 0 rgba(255,255,255,0.08);
+  transition: border-color var(--t-base), box-shadow var(--t-base);
+}
+.project-hero-node.selected,
+.project-hero-node:hover {
+  border-color: #4f8ef7;
+  box-shadow: 0 0 0 3px rgba(79,142,247,0.20), 0 0 32px rgba(79,142,247,0.2), var(--shadow-md);
+}
+.project-node-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: rgba(79,142,247,0.22);
+  color: #4f8ef7;
+  flex-shrink: 0;
+}
+.project-node-icon svg { width: 18px; height: 18px; }
+.project-node-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: #4f8ef7;
+  line-height: 1;
+  margin-bottom: 4px;
+}
+.project-provider-badge {
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: rgba(79,142,247,0.2);
+  border: 1px solid rgba(79,142,247,0.4);
+  color: #7eb5fb;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+.project-node-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 220px;
+  line-height: 1.2;
+}
+
+/* VPC hexagon node */
+.vpc-hex-node {
+  position: relative;
+  width: 130px;
+  height: 110px;
+  cursor: pointer;
+}
+.vpc-hex-node svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transition: filter var(--t-base);
+}
+.vpc-hex-node:hover svg polygon,
+.vpc-hex-node.selected svg polygon {
+  filter: drop-shadow(0 0 6px rgba(139,92,246,0.45));
+}
+
+/* RegionGroup node — dashed border, subtle bg */
+.region-group-node {
+  border-style: dashed !important;
+  border-color: rgba(100,116,139,0.5) !important;
+  background: rgba(100,116,139,0.04) !important;
+  transition: border-color var(--t-base), opacity var(--t-base);
+}
+.region-group-node.selected,
+.region-group-node:hover {
+  border-color: rgba(100,116,139,0.85) !important;
+}
+.region-group-node .infra-node-region {
+  color: var(--text-dim);
+  font-style: italic;
+}
+
+/* Topology / Expanded mode toggle in toolbar */
+.mode-toggle {
+  display: flex;
+  align-items: center;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 2px;
+  gap: 2px;
+}
+.mode-btn {
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-muted);
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background var(--t-fast), color var(--t-fast);
+  white-space: nowrap;
+}
+.mode-btn.active {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+.mode-btn:hover:not(.active) {
+  color: var(--text-secondary);
+  background: rgba(255,255,255,0.04);
+}
+
+/* ── Region Cluster Card (ADR-021 Amendment B, v0.7.1.3) ──────────────────── */
+.region-cluster-card {
+  background: rgba(30,41,59,0.7);
+  border: 1.5px dashed #334155;
+  border-radius: 10px;
+  padding: 10px 14px;
+  min-width: 155px;
+  cursor: pointer;
+  transition: border-color var(--t-fast), box-shadow var(--t-fast), background var(--t-fast);
+}
+.region-cluster-card:hover,
+.region-cluster-card.selected {
+  border-color: #64748b;
+  background: rgba(30,41,59,0.9);
+  box-shadow: 0 0 0 3px rgba(100,116,139,0.2);
+}
+.region-cluster-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.region-cluster-name {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 110px;
+}
+.region-cluster-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+.rc-count {
+  font-size: 9px;
+  font-weight: 500;
+  color: #94a3b8;
+  background: rgba(148,163,184,0.1);
+  border: 1px solid rgba(148,163,184,0.15);
+  border-radius: 4px;
+  padding: 1px 5px;
+  white-space: nowrap;
+}
+.rc-expand-hint {
+  font-size: 9px;
+  color: #475569;
+  letter-spacing: 0.02em;
+}
+
+/* Smooth opacity transition for hover/click focus mode (v0.7.1.4) */
+.infra-node,
+.project-hero-node,
+.vpc-hex-node,
+.region-cluster-card {
+  transition: opacity 0.18s ease, box-shadow 0.18s ease;
+}
+
+/* ── v0.7.1 RC2 additions ──────────────────────────────────── */
+
+/* Grab cursor when panning is possible */
+.react-flow__pane {
+  cursor: grab;
+}
+.react-flow__pane.dragging,
+.react-flow__pane:active {
+  cursor: grabbing;
+}
+
+/* Edge hover glow (visible when edge path hovered) */
+.react-flow__edge:hover .react-flow__edge-path {
+  filter: drop-shadow(0 0 3px rgba(148,163,184,0.6));
+  stroke-opacity: 0.9;
+}
+
+/* Selected node ring — consistent accent ring around selected nodes */
+.react-flow__node.selected .infra-node,
+.react-flow__node.selected .region-cluster-card {
+  box-shadow: 0 0 0 2px rgba(79,142,247,0.55), var(--shadow-card);
+}
+
+/* Inspector panel — slide-in from right when a node is selected */
+.graph-right-panel {
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+.graph-right-panel.inspector-hidden .node-detail-body,
+.graph-right-panel.inspector-hidden .node-detail-header {
+  opacity: 0.5;
+}
+.graph-right-panel.inspector-active .node-detail-body {
+  animation: inspectorSlideIn 0.18s ease forwards;
+}
+
+@keyframes inspectorSlideIn {
+  from { opacity: 0; transform: translateX(6px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+/* Graph skeleton — pulse placeholder during project load */
+.graph-skeleton-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  gap: 32px;
+  padding: 40px;
+}
+
+.graph-skeleton-center {
+  display: flex;
+  justify-content: center;
+}
+
+.graph-skeleton-row {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+}
+
+.graph-skeleton-pill {
+  width: 220px;
+  height: 52px;
+  border-radius: 40px;
+  background: rgba(79,142,247,0.08);
+  border: 1.5px solid rgba(79,142,247,0.18);
+  animation: skeletonPulse 1.6s ease-in-out infinite;
+}
+
+.graph-skeleton-hex {
+  width: 130px;
+  height: 110px;
+  clip-path: polygon(50% 5%, 95% 27%, 95% 73%, 50% 95%, 5% 73%, 5% 27%);
+  background: rgba(139,92,246,0.07);
+  animation: skeletonPulse 1.6s ease-in-out infinite;
+}
+
+.graph-skeleton-card {
+  width: 155px;
+  height: 70px;
+  border-radius: 10px;
+  background: rgba(100,116,139,0.07);
+  border: 1.5px dashed rgba(100,116,139,0.2);
+  animation: skeletonPulse 1.6s ease-in-out infinite;
+}
+
+@keyframes skeletonPulse {
+  0%, 100% { opacity: 0.4; }
+  50%       { opacity: 0.8; }
+}

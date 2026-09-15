@@ -14,9 +14,9 @@ Most enterprise security tools produce a flat list of findings. CERIP produces a
 
 ---
 
-## Current Release (v0.6.0)
+## Current Release (v0.7.1 RC2)
 
-**v0.6.0 — Multi-Resource Discovery + Explorer UI Expansion.** 10 GCP resource types, rich asset detail page, improved search UX with filter chips, discovery completion page, run management, providers page, and relationship metadata preserved for Phase 2 graph projection. 325 tests, 94%+ coverage.
+**v0.7.1 RC2 — Interactive Infrastructure Graph Explorer (Phase 2, final polish).** React 18 + ReactFlow 11 graph canvas with no build step (ESM importmap). Radial topology layout, region cluster aggregation, focus mode, expanded mode, trackpad/pinch navigation, edge rendering polish. 325 tests, 94%+ coverage.
 
 | Capability | Status |
 |---|---|
@@ -37,7 +37,8 @@ Most enterprise security tools produce a flat list of findings. CERIP produces a
 | Providers page with connection status | ✓ Complete |
 | Search UX with filter chips (provider, type, state) | ✓ Complete |
 | Relationship metadata for Phase 2 graph projection | ✓ Complete |
-| Neo4j graph layer | Phase 2 |
+| **Neo4j graph projection engine** | ✓ Complete (v0.7.0) |
+| **Interactive Infrastructure Graph Explorer** | ✓ Complete (v0.7.1 RC2) |
 | Attack path detection (AP-01–AP-10) | Phase 4 |
 | Risk scoring (L × I × R) | Phase 5 |
 | AI Advisor (RAG-only) | Phase 7 |
@@ -63,8 +64,10 @@ Most enterprise security tools produce a flat list of findings. CERIP produces a
 - **Docker Deployment** — Multi-stage Dockerfile (builder + non-root runtime). `docker compose up` is the only command required. Entrypoint waits for PostgreSQL (60s timeout), runs Alembic migrations automatically, then starts uvicorn.
 - **Health Endpoints** — `/health/live` (liveness, always 200) and `/health/ready` (readiness, real `SELECT 1` + InventoryService construction, 503 on failure). Forward-compatible with Kubernetes probes.
 - **Enterprise Design System** — CSS custom properties token layer. Inter typeface. Gradient buttons, layered card shadows, frosted-glass topbar, animated discovery progress, dot-grid background texture.
+- **Neo4j Graph Projection Engine** — Hexagonal architecture graph layer (`cerip/graph/`). 10 resource projectors. `GraphProjectionService` with incremental MERGE projection, stale node detection, and automatic post-discovery projection. Dual-label nodes (`Asset:ComputeInstance` etc.) with deterministic `asset_uuid` linking back to PostgreSQL.
+- **Interactive Infrastructure Graph Explorer** — React 18 + ReactFlow 11 graph canvas served at `/explorer/graph`, with no build step (ESM importmap). Radial topology layout: Project pill → VPC hexagons → Region Cluster cards → Compute fan. Client-side rendering budget (20–30 initial nodes per ADR-021). Progressive double-click expansion. Topology / Expanded mode toggle. Focus mode dims unrelated nodes on hover and click. Trackpad pan, pinch-to-zoom, middle-mouse drag. Region Clusters aggregate subnets by GCP region (one card per active region, ordered center-out by asset density). Full project graph cached client-side; expansions require no additional round-trips for already-fetched data.
 
-### Planned (Phase 2–5)
+### Planned (Phase 3–5)
 
 - **Neo4j Graph Layer** — Asset relationship projection from PostgreSQL into Neo4j. All traversal, reachability, and path queries run in Cypher.
 - **Attack Path Detection** — 10 locked patterns (AP-01 through AP-10). Detection queries in Cypher. The AP-06 query is 7 lines; the equivalent PostgreSQL recursive CTE is 80.
@@ -86,12 +89,13 @@ Most enterprise security tools produce a flat list of findings. CERIP produces a
 ## Architecture
 
 ```
-Browser (HTMX + Alpine.js)
+Browser (HTMX + Alpine.js + React 18)
         │
         ▼
  FastAPI Application
-  ├── Page routes      (cerip/api/web/pages.py)
+  ├── Page routes       (cerip/api/web/pages.py)
   ├── Onboarding routes (cerip/api/web/onboarding.py)
+  ├── Graph API routes  (cerip/api/graph_router.py)  ← Phase 2
   ├── Health endpoints  (cerip/api/health.py)
   └── Session store     (cerip/api/session_store.py)
         │
@@ -100,27 +104,32 @@ Browser (HTMX + Alpine.js)
         │           ▼
         │   GCP Discovery Engine
         │    ├── GCPAuthenticator    (ADC / service account JSON)
-        │    ├── ComputeInstanceCollector (aggregatedList + pagination)
-        │    ├── ComputeInstanceNormalizer
+        │    ├── 10 Resource Collectors (aggregatedList + pagination)
+        │    ├── 10 Resource Normalizers
         │    └── GCPDiscoveryService (orchestration + on_stage callback)
         │           │
         │           ▼
         ├── InventoryService (cerip/inventory/service.py)
         │    └── AssetIdentityEngine (UUID5 deterministic IDs)
         │           │
-        │           ▼
-        └── PostgreSQL (via SQLAlchemy + psycopg2)
-             ├── assets
-             ├── asset_history
-             └── discovery_runs
-
-─────────────────── Phase 2 ────────────────────
-
- InventoryService ──→ Neo4j Graph Engine
-                       ├── Asset nodes (derived projection from PostgreSQL)
-                       ├── Relationship edges (CONNECTS_TO, HAS_ROLE, etc.)
-                       ├── AttackPattern templates (AP-01–AP-10, written once)
-                       └── AttackPath / ThreatScenario / RiskFinding instances
+        │           ├─────────────────────────────────────┐
+        │           ▼                                     ▼
+        │    PostgreSQL (SQLAlchemy)          GraphProjectionService
+        │     ├── assets                      (cerip/graph/application/)
+        │     ├── asset_history                     │
+        │     └── discovery_runs                    ▼
+        │                                    Neo4j Graph Engine
+        │                                     ├── Asset nodes (:Asset:ComputeInstance etc.)
+        │                                     ├── Relationship edges (PART_OF_NETWORK,
+        │                                     │   CONNECTED_TO_SUBNET, USES_SERVICE_ACCOUNT…)
+        │                                     └── asset_uuid links back to PostgreSQL
+        │
+        └── Graph Explorer (/explorer/graph)
+             React 18 + ReactFlow 11 (ESM importmap, no build step)
+              ├── Radial topology layout (applyRadialLayout)
+              ├── Region Cluster presentation nodes (pnode: prefix)
+              ├── Client-side rendering budget (ADR-021: 20–30 initial nodes)
+              └── Progressive expansion via double-click
 ```
 
 **Architectural boundaries** (enforced by tests in `cerip/tests/architecture/`):
@@ -390,6 +399,13 @@ All locked decisions require an ADR amendment before any code change challenges 
 | ADR-007 | Confirmed `AttackPath` instances outrank unconfirmed `ThreatScenario`s in risk correlation |
 | ADR-008 | AI Advisor: RAG-only — no agents, no fine-tuning, no autonomous remediation |
 | ADR-009 | PostgreSQL authoritative for raw payloads; Neo4j authoritative for relationships + findings |
+| ADR-017 | Neo4j Phase 2 graph: dual-label nodes (`Asset:ComputeInstance`), topology-only relationships |
+| ADR-018 | Data authority split: PostgreSQL for assets/payloads/history, Neo4j for nodes/relationships/traversal |
+| ADR-019 | Incremental graph projection (MERGE, never full rebuild), automatic post-discovery trigger |
+| ADR-020 | `asset_uuid` = PostgreSQL `asset_id` (SHA-256); synthetic `"project:gcp:{id}"` for project nodes |
+| ADR-021 | Graph Explorer rendering budget: 20–30 initial nodes; full graph cached client-side |
+| ADR-022 | Explorer as infrastructure navigator: double-click expand, collapse, search centering |
+| ADR-024 | Canonical UI resource vocabulary: VM / SA / IP / FW / SQL / Bucket / LB / GKE |
 
 ---
 
@@ -403,9 +419,10 @@ All locked decisions require an ADR amendment before any code change challenges 
 | Phase 1.5 | CERIP Explorer: FastAPI + HTMX web UI, onboarding, live progress, full inventory views | ✓ Complete |
 | v0.5.0 | Docker Compose one-command startup, automatic migrations, health endpoints | ✓ Complete |
 | v0.5.1 | Enterprise visual polish: design tokens, gradient buttons, card shadows, glass topbar | ✓ Complete |
+| v0.7.0 | Neo4j graph projection engine: 10 resource projectors, incremental MERGE, graph API | ✓ Complete |
+| v0.7.1 RC2 | Interactive Graph Explorer: React 18 + ReactFlow 11, radial layout, region clusters, focus mode | ✓ Complete |
 | Phase 0.5 | Terraform lab environment (AWS) | Deferred — after Phase 2 |
-| Phase 2 | Neo4j graph layer: asset relationship projection, Cypher traversal, graph queries | **Next** |
-| Phase 3 | STRIDE threat modeling: ThreatScenario instances, ThreatLibraryEntry templates | Planned |
+| Phase 3 | STRIDE threat modeling: ThreatScenario instances, ThreatLibraryEntry templates | **Next** |
 | Phase 4 | Attack path detection: AP-01–AP-10 Cypher queries, AttackPath instances | Planned |
 | Phase 5 | Risk scoring: L × I × R / 25, RiskFinding lifecycle, Redis job queue | Planned |
 | Phase 6 | Additional discovery sources: AWS, Kubernetes | Planned |

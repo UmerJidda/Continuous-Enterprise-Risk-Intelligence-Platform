@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block title %}Infrastructure Graph — CERIP{% endblock %}
+
+{% block head_extra %}
+  <link rel="stylesheet" href="/static/css/graph-explorer.css" />
+
+  <!-- React 18 + ReactFlow 11 + htm/react via ESM importmap (no build step).
+       reactflow must declare its React peer deps via ?deps= so esm.sh resolves
+       them through the same cached module as the "react" entry above — preventing
+       the duplicate-React instance that causes the useState null crash. -->
+  <script type="importmap">
+  {
+    "imports": {
+      "react":            "https://esm.sh/react@18.2.0",
+      "react-dom":        "https://esm.sh/react-dom@18.2.0",
+      "react-dom/client": "https://esm.sh/react-dom@18.2.0/client",
+      "reactflow":        "https://esm.sh/reactflow@11.11.4?deps=react@18.2.0,react-dom@18.2.0",
+      "htm/react":        "https://esm.sh/htm@3.1.1/react?deps=react@18.2.0"
+    }
+  }
+  </script>
+  <!-- ReactFlow CSS from jsDelivr (esm.sh doesn't serve CSS reliably) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reactflow@11.11.4/dist/style.css" />
+{% endblock %}
+
+{% block content %}
+<div class="graph-explorer-shell" id="graph-root">
+  <!-- React mounts here; content replaced by JS -->
+  <div class="graph-empty-state" style="width:100%">
+    <div class="graph-loading-spinner"></div>
+    <div class="graph-empty-title">Loading Graph Explorer…</div>
+  </div>
+</div>
+
+<script type="module" src="/static/js/graph-explorer.js"></script>
+{% endblock %}
